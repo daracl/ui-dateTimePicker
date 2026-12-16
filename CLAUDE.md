@@ -71,8 +71,9 @@
 - 공개 계약: `DateTimePicker`(named export) · `DateViewMode` · 타입, 전역 `window.Daracl.dateTimePicker`, CSS 클래스 `ddtp-*` / `daracl-datetime-*`, CSS 변수 `--ddtp-*`, export 경로(`.`, `./umd`, `./dist/*`, `./style/*`). 바꾸기 전에 알린다.
 - 옵션 · 메시지 키를 추가하면 `src/types/*.d.ts` → 기본값(`DEFAULT_OPTIONS`, `Lanauage.ts`) → `tests/types.ts` → README → `uitest/` 순으로 함께 갱신한다. `Lanauage.ts` 철자는 고치지 않는다.
 - 전역 이벤트 리스너는 `src/util/popupEvents.ts` 를 통해서만 추가한다. 새 리스너 · 타이머는 `destroy()` / `hide()` 에서 해제한다.
-- 이 프로젝트의 `.prettierrc` 와 실제 소스 스타일(파일마다 따옴표 · 세미콜론이 다르다)이 어긋난다. 수정하는 파일의 주변 스타일에 맞추고, 파일 전체를 재포맷하지 않는다. `package.json` 의 `prettier` 키와 `.prettierrc` 의 불일치는 고치기 전에 사용자에게 묻는다.
+- **패키지 매니저는 pnpm** 이다. 위 템플릿 구역의 `npm run ...` 은 `pnpm run ...` 으로 읽는다. `npm install` / `yarn` 을 쓰지 않는다.
+- **lint / 포맷**: `pnpm lint`(ESLint + Stylelint, 공통 규칙은 `@daracl/lint-config`), 자동 수정은 `pnpm lint:fix`. Prettier 는 쓰지 않는다(위 "코드 스타일" 의 `.prettierrc` 설정은 적용되지 않는다). 포맷은 `eslint.config.mjs` 의 `format`(2칸 · 작은따옴표 · 세미콜론 · 여러 줄 끝 쉼표)을 따른다.
 - `style/*.css`, `style/*.map`, `bundle-report*.html`, `dist/`, `docs/` 는 생성물이다. 미커밋 변경(기간 선택 기능 작업 중)을 보존한다.
-- ESLint 는 ui-grid 규칙과 같되 `quotes` 만 `warn` 이다(기존 큰따옴표 309건). 요청 없이 `--fix` 로 일괄 변환하지 않는다. 새 코드는 경고를 늘리지 않는다. 자세한 내용은 AGENTS.md.
-- 검증 순서: `npm run lint` → `npm run test:types` → (`dist` 를 지워도 되는 경우) `npm test` 또는 임시 사본 빌드 → `uitest/` 수동 확인(light / dark). 하지 못한 것은 보고에 적는다.
+- `src` 의 기존 `==` / `!=` 와 안 쓰는 변수는 `warn` 으로 낮춰 두었다(40건). 요청 없이 일괄 정리하지 않는다. 새 코드는 경고를 늘리지 않는다. 자세한 내용은 AGENTS.md.
+- 검증 순서: `pnpm lint` → `pnpm run test:types` → (`dist` 를 지워도 되는 경우) `pnpm test` 또는 임시 사본 빌드 → `uitest/` 수동 확인(light / dark). 하지 못한 것은 보고에 적는다.
 <!-- ui-common-harness:custom-end -->

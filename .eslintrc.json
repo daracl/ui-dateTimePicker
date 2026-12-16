@@ -1,8 +1,0 @@
-{
-  "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended", "prettier"],
-  "rules": {
-    "no-console": "warn",
-    "semi": ["error", "always"],
-    "quotes": ["warn", "single", { "avoidEscape": true }]
-  }
-}

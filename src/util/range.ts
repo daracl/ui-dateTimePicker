@@ -1,5 +1,5 @@
+import type { DateRangeResult } from '../types/DateTimePickerOptions';
 import { DaraDate } from '../DaraDate';
-import { DateRangeResult } from '../types/DateTimePickerOptions';
 
 export const cloneDate = (date: Date | null): Date | null => date ? new Date(date.getTime()) : null;
 
@@ -12,9 +12,7 @@ export function calendarDay(date: Date): number {
 }
 
 export function rangeResult(startDate: Date | null, endDate: Date | null): DateRangeResult {
-  return { startDate: cloneDate(startDate), endDate: cloneDate(endDate),
-    days: startDate && endDate ? calendarDay(endDate) - calendarDay(startDate) + 1 : 0,
-    complete: !!(startDate && endDate) };
+  return { startDate: cloneDate(startDate), endDate: cloneDate(endDate), days: startDate && endDate ? calendarDay(endDate) - calendarDay(startDate) + 1 : 0, complete: !!(startDate && endDate) };
 }
 
 export type PeriodUnit = 'D' | 'W' | 'M' | 'Y';

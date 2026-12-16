@@ -1,7 +1,10 @@
-
 export function escapeHtml(value: unknown): string {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
   }[char]!));
 }
 
@@ -17,4 +20,3 @@ export function closestElement(el: HTMLElement, checkElement: Element) {
 
   return false;
 }
-

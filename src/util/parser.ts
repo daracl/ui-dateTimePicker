@@ -1,5 +1,6 @@
-import Lanauage, { Language } from "../Lanauage";
-import { DEFAULT_FORMAT, EXPRESSIONS_FORMAT, MAX_CHAR_LENGTH } from "@/constants";
+import type { Language } from '../Lanauage';
+import { DEFAULT_FORMAT, EXPRESSIONS_FORMAT, MAX_CHAR_LENGTH } from '@/constants';
+import Lanauage from '../Lanauage';
 
 type DateInfo = {
   year: number;
@@ -40,7 +41,7 @@ export default (dateStr: string, format: string = DEFAULT_FORMAT.date, language:
   let has12Hour = false;
   let weekDay: number | undefined;
 
-  for (let i = 0; i < len; ) {
+  for (let i = 0; i < len;) {
     const minLen = Math.min(MAX_CHAR_LENGTH, len - i);
     let j = minLen;
     for (; j > 0; j--) {
@@ -56,7 +57,7 @@ export default (dateStr: string, format: string = DEFAULT_FORMAT.date, language:
               ? Array.from({ length: 7 }, (_, idx) => language.getWeeksMessage(idx, v === 'ddd' ? 'abbr' : 'full'))
               : [language.getMessage('am'), language.getMessage('pm')];
           val = names.filter(Boolean).sort((a, b) => b.length - a.length)
-            .find(name => remaining.toLowerCase().startsWith(name.toLowerCase())) || '';
+            .find((name) => remaining.toLowerCase().startsWith(name.toLowerCase())) || '';
           if (v === 'ddd' || v === 'dddd') weekDay = names.indexOf(val);
         }
         if (!val) return null;
@@ -78,9 +79,9 @@ export default (dateStr: string, format: string = DEFAULT_FORMAT.date, language:
     }
   }
   if (startIdx !== dateStr.length) return null;
-  if (dateInfo.month < 0 || dateInfo.month > 11 || dateInfo.day < 1 || dateInfo.day > 31 ||
-    dateInfo.minute > 59 || dateInfo.second > 59 ||
-    (has12Hour ? dateInfo.hour < 1 || dateInfo.hour > 12 : dateInfo.hour > 23)) return null;
+  if (dateInfo.month < 0 || dateInfo.month > 11 || dateInfo.day < 1 || dateInfo.day > 31
+    || dateInfo.minute > 59 || dateInfo.second > 59
+    || (has12Hour ? dateInfo.hour < 1 || dateInfo.hour > 12 : dateInfo.hour > 23)) return null;
 
   if (dateInfo.hour != null && !dateInfo.isH) {
     if (dateInfo.isPm && +dateInfo.hour !== 12) {
@@ -94,9 +95,9 @@ export default (dateStr: string, format: string = DEFAULT_FORMAT.date, language:
   const date = new Date(0);
   date.setFullYear(dateInfo.year, dateInfo.month, dateInfo.day);
   date.setHours(dateInfo.hour, dateInfo.minute, dateInfo.second, dateInfo.millisecond);
-  if (date.getFullYear() !== dateInfo.year || date.getMonth() !== dateInfo.month ||
-    date.getDate() !== dateInfo.day || date.getHours() !== dateInfo.hour ||
-    date.getMinutes() !== dateInfo.minute || (weekDay !== undefined && date.getDay() !== weekDay)) return null;
+  if (date.getFullYear() !== dateInfo.year || date.getMonth() !== dateInfo.month
+    || date.getDate() !== dateInfo.day || date.getHours() !== dateInfo.hour
+    || date.getMinutes() !== dateInfo.minute || (weekDay !== undefined && date.getDay() !== weekDay)) return null;
 
   return date;
 };
@@ -105,7 +106,7 @@ export default (dateStr: string, format: string = DEFAULT_FORMAT.date, language:
 const matchFind = (val: string, regexp: RegExp) => {
   const match = regexp.exec(val);
 
-  return match == null || match.index !== 0 ? "" : match[0];
+  return match == null || match.index !== 0 ? '' : match[0];
 };
 
 // number check regular expression
@@ -121,28 +122,28 @@ const word = /[^\s]+/;
 
 const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: string) => DateInfo]> = {
   YY: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
-      dateInfo.year = +(("" + new Date().getFullYear()).substring(0, 2) + val);
+      dateInfo.year = +((`${new Date().getFullYear()}`).substring(0, 2) + val);
       return dateInfo;
     },
   ],
   YYYY: [
-    digitsCheck["four"],
+    digitsCheck['four'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.year = +val;
       return dateInfo;
     },
   ],
   M: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.month = +val - 1;
       return dateInfo;
     },
   ],
   MM: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.month = +val - 1;
       return dateInfo;
@@ -151,40 +152,40 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
   MMM: [
     word,
     (dateInfo: DateInfo, val: string) => {
-      dateInfo.month = Lanauage.getMonthsIdx(val, "abbr");
+      dateInfo.month = Lanauage.getMonthsIdx(val, 'abbr');
       return dateInfo;
     },
   ],
   MMMM: [
     word,
     (dateInfo: DateInfo, val: string) => {
-      dateInfo.month = Lanauage.getMonthsIdx(val, "full");
+      dateInfo.month = Lanauage.getMonthsIdx(val, 'full');
       return dateInfo;
     },
   ],
   D: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.day = +val;
       return dateInfo;
     },
   ],
   DD: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.day = +val;
       return dateInfo;
     },
   ],
   d: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.day = +val;
       return dateInfo;
     },
   ],
   dd: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.day = +val;
       return dateInfo;
@@ -203,7 +204,7 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
     },
   ],
   H: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.hour = +val;
       dateInfo.isH = true;
@@ -211,7 +212,7 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
     },
   ],
   HH: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.hour = +val;
       dateInfo.isH = true;
@@ -219,14 +220,14 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
     },
   ],
   h: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.hour = +val;
       return dateInfo;
     },
   ],
   hh: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.hour = +val;
       return dateInfo;
@@ -235,7 +236,7 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
   a: [
     word,
     (dateInfo: DateInfo, val: string) => {
-      if (Lanauage.getMessage("am").toLowerCase() != val.toLowerCase()) {
+      if (Lanauage.getMessage('am').toLowerCase() != val.toLowerCase()) {
         dateInfo.isPm = true;
       }
       return dateInfo;
@@ -244,42 +245,42 @@ const expressionsFunction: Record<string, [RegExp, (dateInfo: DateInfo, val: str
   A: [
     word,
     (dateInfo: DateInfo, val: string) => {
-      if (Lanauage.getMessage("am").toLowerCase() != val.toLowerCase()) {
+      if (Lanauage.getMessage('am').toLowerCase() != val.toLowerCase()) {
         dateInfo.isPm = true;
       }
       return dateInfo;
     },
   ],
   m: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.minute = +val;
       return dateInfo;
     },
   ],
   mm: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.minute = +val;
       return dateInfo;
     },
   ],
   s: [
-    digitsCheck["twoOptional"],
+    digitsCheck['twoOptional'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.second = +val;
       return dateInfo;
     },
   ],
   ss: [
-    digitsCheck["two"],
+    digitsCheck['two'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.second = +val;
       return dateInfo;
     },
   ],
   SSS: [
-    digitsCheck["three"],
+    digitsCheck['three'],
     (dateInfo: DateInfo, val: string) => {
       dateInfo.millisecond = +val;
       return dateInfo;

@@ -1,6 +1,6 @@
-import { defineConfig } from 'vite';
 import path from 'node:path';
-import { commonConfig, buildOptions, root, topBanner, MODULE_NAME, createAssetFileNames } from './vite.common.mjs';
+import { defineConfig } from 'vite';
+import { buildOptions, commonConfig, createAssetFileNames, MODULE_NAME, root, topBanner } from './vite.common.mjs';
 
 export default defineConfig(({ mode }) => {
   const minified = mode === 'production';

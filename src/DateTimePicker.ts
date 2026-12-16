@@ -1,41 +1,55 @@
-import { addPeriod, calendarDay, cloneDate, parseRangePeriod, rangeResult, RangePeriod } from './util/range';
-import { DateTimePickerOptions, DateRangeResult, DateRangeState, PeriodOption } from "./types/DateTimePickerOptions";
-import { MessageOptions } from "./types/Message";
-import format from "./format";
-import parser from "./util/parser";
-import Lanauage, { Language } from "./Lanauage";
-import { closestElement, escapeHtml } from "./util/utils";
-import { registerPopup, unregisterPopup, PopupClient } from './util/popupEvents';
-import { DaraDate } from "./DaraDate";
-import { DAY_STYLE_CLASS, DEFAULT_FORMAT, DateViewMode } from "./constants";
-import { isFunction, isNumeric, leftPad, leftPadClamp } from "@daracl/core";
+import type { DateRangeResult, DateRangeState, DateTimePickerOptions, PeriodOption } from './types/DateTimePickerOptions';
+import type { MessageOptions } from './types/Message';
+import type { PopupClient } from './util/popupEvents';
+import type { RangePeriod } from './util/range';
+import { isFunction, isNumeric, leftPad, leftPadClamp } from '@daracl/core';
+import { DateViewMode, DAY_STYLE_CLASS, DEFAULT_FORMAT } from './constants';
+import { DaraDate } from './DaraDate';
+import format from './format';
+import Lanauage, { Language } from './Lanauage';
+import parser from './util/parser';
+import { registerPopup, unregisterPopup } from './util/popupEvents';
+import { addPeriod, calendarDay, cloneDate, parseRangePeriod, rangeResult } from './util/range';
+import { closestElement, escapeHtml } from './util/utils';
 
 declare const APP_VERSION: string;
 
 let DEFAULT_OPTIONS: DateTimePickerOptions = {
-  selectionMode: 'single', numberOfMonths: 2, responsive: true,
-  startDate: null, endDate: null, minRange: 0, maxRange: null,
-  allowSameDate: true, allowReverse: true, resetRangeOnStart: true,
-  confirmButton: false, clearButton: true, showRangeHighlight: true,
-  showRangePreview: true, showOutsideDays: true, periodSelect: true, editable: false,
+  selectionMode: 'single',
+  numberOfMonths: 2,
+  responsive: true,
+  startDate: null,
+  endDate: null,
+  minRange: 0,
+  maxRange: null,
+  allowSameDate: true,
+  allowReverse: true,
+  resetRangeOnStart: true,
+  confirmButton: false,
+  clearButton: true,
+  showRangeHighlight: true,
+  showRangePreview: true,
+  showOutsideDays: true,
+  periodSelect: true,
+  editable: false,
   inline: false, // layer or innerhtml
   weekStartDay: 0,
-  initialDate: "",
+  initialDate: '',
   autoClose: true,
   isRTL: false,
   mode: DateViewMode.date,
   enableTodayBtn: false,
   showMonthAfterYear: false,
   isPositionFixed: false,
-  format: "",
+  format: '',
   zIndex: 1000,
-  minDate: "",
-  maxDate: "",
+  minDate: '',
+  maxDate: '',
   beforeDrawDate: (dt) => {
     return {
       check: false,
-      style: "",
-      tooltip: "",
+      style: '',
+      tooltip: '',
     };
   },
 };
@@ -47,12 +61,12 @@ function normalizeZIndex(value: unknown): number {
 }
 
 function hiddenElement() {
-  if (document.getElementById("hiddenDaraDatetimeElement") == null) {
+  if (document.getElementById('hiddenDaraDatetimeElement') == null) {
     // body 가 아직 없는 시점(head 에서 생성)에도 팝업이 사라지지 않게 documentElement 로 대체한다.
-    (document.body ?? document.documentElement).insertAdjacentHTML("beforeend", `<div id="hiddenDaraDatetimeElement" class="daracl-datetime-hidden"></div>`);
+    (document.body ?? document.documentElement).insertAdjacentHTML('beforeend', '<div id="hiddenDaraDatetimeElement" class="daracl-datetime-hidden"></div>');
   }
 
-  return document.getElementById("hiddenDaraDatetimeElement");
+  return document.getElementById('hiddenDaraDatetimeElement');
 }
 
 // 팝업과 화면 가장자리 사이의 최소 간격(px).
@@ -128,8 +142,8 @@ export class DateTimePicker {
   private originalContent = '';
   private readonly popupClient: PopupClient = {
     measurePosition: () => this.measurePosition(),
-    click: event => this._documentClickEvent(event),
-    keydown: event => this._documentKeyEvent(event),
+    click: (event) => this._documentClickEvent(event),
+    keydown: (event) => this._documentKeyEvent(event),
   };
 
   private _viewMode: DateViewMode;
@@ -158,7 +172,7 @@ export class DateTimePicker {
     daraDatetimeIdx += 1;
 
     let selectorElement: HTMLElement;
-    if (typeof selector === "string") {
+    if (typeof selector === 'string') {
       selectorElement = document.querySelector(selector) as HTMLElement;
     } else {
       selectorElement = selector;
@@ -191,14 +205,15 @@ export class DateTimePicker {
 
     let viewDate: DaraDate;
     if (this.options.initialDate) {
-      if (typeof this.options.initialDate === "string") {
+      if (typeof this.options.initialDate === 'string') {
         viewDate = new DaraDate(parser(this.options.initialDate, this.dateFormat, this.language) || new Date(), this.language);
       } else {
         viewDate = new DaraDate(Number.isFinite(this.options.initialDate.getTime()) ? this.options.initialDate : new Date(), this.language);
       }
     } else {
       const entered = !this.options.inline && 'value' in selectorElement
-        ? parser((selectorElement as HTMLInputElement).value, this.dateFormat, this.language) : null;
+        ? parser((selectorElement as HTMLInputElement).value, this.dateFormat, this.language)
+        : null;
       viewDate = new DaraDate(entered || new Date(), this.language);
       this.options.initialDate = viewDate.format(this.dateFormat);
     }
@@ -239,7 +254,7 @@ export class DateTimePicker {
       (this.targetElement as HTMLInputElement).defaultValue = this.currentDate.format(this.dateFormat);
       (this.targetElement as HTMLInputElement).value = this.currentDate.format(this.dateFormat);
 
-      const datetimeElement = document.createElement("div");
+      const datetimeElement = document.createElement('div');
       datetimeElement.className = `daracl-datetime-wrapper ddtp-${daraDatetimeIdx} layer`;
       // setAttribute("style") 는 CSP(style-src)에서 차단되므로 CSSOM 으로 지정한다.
       datetimeElement.style.zIndex = String(this.options.zIndex);
@@ -255,8 +270,8 @@ export class DateTimePicker {
     if (this.isRange && this.options.periodSelect && this.periodPresets.length) this.initPeriodSelect();
 
     if (this.isTimeMode()) {
-      this.hourInputEle = this.datetimeElement.querySelector(".ddtp-hour") as HTMLInputElement;
-      this.minuteInputEle = this.datetimeElement.querySelector(".ddtp-minute") as HTMLInputElement;
+      this.hourInputEle = this.datetimeElement.querySelector('.ddtp-hour') as HTMLInputElement;
+      this.minuteInputEle = this.datetimeElement.querySelector('.ddtp-minute') as HTMLInputElement;
     } else {
       this.hourInputEle = {} as HTMLInputElement;
       this.minuteInputEle = {} as HTMLInputElement;
@@ -328,8 +343,8 @@ export class DateTimePicker {
   private _minDate() {
     let minDate = this.options.minDate;
 
-    if (minDate != "") {
-      if (typeof minDate === "string") {
+    if (minDate != '') {
+      if (typeof minDate === 'string') {
         const dt = parser(minDate, this.dateFormat, this.language);
         if (!dt) throw new RangeError('Invalid minDate');
 
@@ -347,8 +362,8 @@ export class DateTimePicker {
   private _maxDate() {
     let maxDate = this.options.maxDate;
 
-    if (maxDate != "") {
-      if (typeof maxDate === "string") {
+    if (maxDate != '') {
+      if (typeof maxDate === 'string') {
         const dt = parser(maxDate, this.dateFormat, this.language);
         if (!dt) throw new RangeError('Invalid maxDate');
 
@@ -385,11 +400,11 @@ export class DateTimePicker {
     if (this.destroyed) return;
     if (!Object.values(DateViewMode).includes(mode)) return;
     this._viewMode = mode;
-    this.datetimeElement.querySelector(".ddtp-datetime")?.setAttribute("view-mode", mode);
+    this.datetimeElement.querySelector('.ddtp-datetime')?.setAttribute('view-mode', mode);
 
-    if (mode === "year") {
+    if (mode === 'year') {
       this.yearDraw();
-    } else if (mode === "month") {
+    } else if (mode === 'month') {
       this.monthDraw();
     } else {
       this.dayDraw();
@@ -403,21 +418,21 @@ export class DateTimePicker {
    */
   private initHeaderEvent() {
     const isRTL = this.options.isRTL;
-    this.datetimeElement.querySelector(".ddtp-move-btn.prev")?.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelector('.ddtp-move-btn.prev')?.addEventListener('click', (e: Event) => {
       e.preventDefault();
-      this.moveDate(isRTL ? "next" : "prev", e);
+      this.moveDate(isRTL ? 'next' : 'prev', e);
     });
 
-    this.datetimeElement.querySelector(".ddtp-move-btn.next")?.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelector('.ddtp-move-btn.next')?.addEventListener('click', (e: Event) => {
       e.preventDefault();
-      this.moveDate(isRTL ? "prev" : "next", e);
+      this.moveDate(isRTL ? 'prev' : 'next', e);
     });
 
-    this.datetimeElement.querySelector(".ddtp-header-year")?.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelector('.ddtp-header-year')?.addEventListener('click', (e: Event) => {
       this.viewMode = DateViewMode.year;
     });
 
-    this.datetimeElement.querySelector(".ddtp-header-month")?.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelector('.ddtp-header-month')?.addEventListener('click', (e: Event) => {
       this.viewMode = DateViewMode.month;
     });
   }
@@ -426,13 +441,13 @@ export class DateTimePicker {
    * 날짜 달력 이벤트처리.
    */
   private initDateEvent() {
-    this.datetimeElement.querySelector(this.isRange ? ".ddtp-range-months" : ".ddtp-day-body")?.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelector(this.isRange ? '.ddtp-range-months' : '.ddtp-day-body')?.addEventListener('click', (e: Event) => {
       const targetEle = (e.target as Element).closest('.ddtp-day');
 
       if (targetEle) {
-        const selectDate = targetEle.getAttribute("data-day") || "1";
+        const selectDate = targetEle.getAttribute('data-day') || '1';
 
-        const mmDD = selectDate.split(",");
+        const mmDD = selectDate.split(',');
 
         const candidate = this.currentDate.clone().setDate(1)
           .setYear(Number(targetEle.getAttribute('data-year')))
@@ -444,9 +459,9 @@ export class DateTimePicker {
         const previous = this.currentDate;
         this.currentDate = candidate;
 
-        this.datetimeElement.querySelector(".select")?.classList.remove("select");
+        this.datetimeElement.querySelector('.select')?.classList.remove('select');
 
-        targetEle.classList.add("select");
+        targetEle.classList.add('select');
 
         if (this.isTimeMode()) {
           this.currentDate.setHour(+this.hourInputEle.value);
@@ -459,7 +474,7 @@ export class DateTimePicker {
     });
 
     // today click
-    this.datetimeElement.querySelector("button.ddtp-today")?.addEventListener("click", () => {
+    this.datetimeElement.querySelector('button.ddtp-today')?.addEventListener('click', () => {
       // "오늘" 버튼은 날짜나 기간을 선택하지 않고 달력을 오늘 날짜로 보여 주기만 한다. (입력값 · 선택 상태 · onSelect / onRange* 이벤트 · 닫힘은 그대로다)
       const initDate = new DaraDate(new Date());
       if (this.isRange) { this.goToToday(initDate); return; }
@@ -491,12 +506,12 @@ export class DateTimePicker {
     return this.initMode === DateViewMode.time || this.initMode === DateViewMode.datetime;
   }
 
-  private getTimeNumberValue(val:string){
-    if(!isNumeric(val)){
+  private getTimeNumberValue(val: string) {
+    if (!isNumeric(val)) {
       return 0;
     }
 
-    return Math.max(0, parseInt(val,10) || 0);
+    return Math.max(0, parseInt(val, 10) || 0);
   }
 
   /**
@@ -509,61 +524,61 @@ export class DateTimePicker {
     this.timeEventBound = true;
     if (this.isRange) { this.initRangeTimeEvent(); return; }
 
-    const hh = this.currentDate.format("HH");
+    const hh = this.currentDate.format('HH');
 
-    const datetimeElement = this.datetimeElement; 
+    const datetimeElement = this.datetimeElement;
 
-    const hourInputEle = datetimeElement.querySelector(".ddtp-hour") as HTMLInputElement;
-    const hourRangeEle = datetimeElement.querySelector(".ddtp-hour-range") as HTMLInputElement;
+    const hourInputEle = datetimeElement.querySelector('.ddtp-hour') as HTMLInputElement;
+    const hourRangeEle = datetimeElement.querySelector('.ddtp-hour-range') as HTMLInputElement;
     hourInputEle.value = hh;
     hourRangeEle.value = hh;
 
-    hourInputEle.addEventListener("input", (e: Event) => {
+    hourInputEle.addEventListener('input', (e: Event) => {
       const targetElement = e.target as HTMLInputElement;
 
       const val = this.getTimeNumberValue(targetElement.value);
 
       let addVal = leftPad(Math.min(val, 23), 2);
-      
-      if(parseInt(addVal,10)>23){
-        addVal = 23+'';
+
+      if (parseInt(addVal, 10) > 23) {
+        addVal = `${23}`;
       }
 
       hourInputEle.value = addVal;
       hourRangeEle.value = addVal;
     });
 
-    hourRangeEle.addEventListener("input", (e: Event) => {
+    hourRangeEle.addEventListener('input', (e: Event) => {
       const targetElement = e.target as HTMLInputElement;
-      hourInputEle.value = leftPadClamp(targetElement.value,2,'0');
+      hourInputEle.value = leftPadClamp(targetElement.value, 2, '0');
     });
 
-    const mm = this.currentDate.format("mm");
-    const minuteInputEle = datetimeElement.querySelector(".ddtp-minute") as HTMLInputElement;
-    const minuteRangeEle = datetimeElement.querySelector(".ddtp-minute-range") as HTMLInputElement;
+    const mm = this.currentDate.format('mm');
+    const minuteInputEle = datetimeElement.querySelector('.ddtp-minute') as HTMLInputElement;
+    const minuteRangeEle = datetimeElement.querySelector('.ddtp-minute-range') as HTMLInputElement;
 
     minuteInputEle.value = mm;
     minuteRangeEle.value = mm;
 
-    minuteInputEle.addEventListener("input", (e: Event) => {
+    minuteInputEle.addEventListener('input', (e: Event) => {
       const targetElement = e.target as HTMLInputElement;
       const val = this.getTimeNumberValue(targetElement.value);
       let addVal = leftPad(Math.min(val, 59), 2);
 
-      if(parseInt(addVal,10)>59){
-        addVal = 59+'';
+      if (parseInt(addVal, 10) > 59) {
+        addVal = `${59}`;
       }
 
       minuteInputEle.value = addVal;
       minuteRangeEle.value = addVal;
     });
 
-    minuteRangeEle.addEventListener("input", (e: Event) => {
+    minuteRangeEle.addEventListener('input', (e: Event) => {
       const targetElement = e.target as HTMLInputElement;
-      minuteInputEle.value = leftPadClamp(targetElement.value,2,'0');
+      minuteInputEle.value = leftPadClamp(targetElement.value, 2, '0');
     });
 
-    datetimeElement.querySelector(".time-select")?.addEventListener("click", (e: Event) => {
+    datetimeElement.querySelector('.time-select')?.addEventListener('click', (e: Event) => {
       const previous = this.currentDate.clone();
       this.currentDate.setHour(+hourInputEle.value);
       this.currentDate.setMinutes(+minuteInputEle.value);
@@ -580,21 +595,21 @@ export class DateTimePicker {
     if (this._viewMode === DateViewMode.date || this._viewMode === DateViewMode.datetime) {
       this.rangeEndMonth = null;
       this.currentDate.setDate(1);
-      this.currentDate.addMonth("prev" === moveMode ? -1 : 1);
+      this.currentDate.addMonth('prev' === moveMode ? -1 : 1);
       this.dayDraw();
       return;
     }
 
     if (this._viewMode === DateViewMode.month) {
       this.currentDate.setDate(1);
-      this.currentDate.addYear("prev" === moveMode ? -1 : 1);
+      this.currentDate.addYear('prev' === moveMode ? -1 : 1);
       this.monthDraw();
       return;
     }
 
     if (this._viewMode === DateViewMode.year) {
       this.currentDate.setDate(1);
-      this.currentDate.addYear("prev" === moveMode ? -16 : 16);
+      this.currentDate.addYear('prev' === moveMode ? -16 : 16);
       this.yearDraw();
     }
   }
@@ -641,9 +656,9 @@ export class DateTimePicker {
     }
     this.isVisible = true;
 
-    this.datetimeElement.classList.remove("hide");
+    this.datetimeElement.classList.remove('hide');
 
-    this.datetimeElement.classList.add("show");
+    this.datetimeElement.classList.add('show');
 
     this.measurePosition()?.();
     registerPopup(this.popupClient);
@@ -684,7 +699,7 @@ export class DateTimePicker {
       if (!this.isVisible || this.destroyed || this.positionKey === key) return;
       // 속성 문자열 대신 CSSOM 으로 쓰면 style-src 가 엄격한 CSP 에서도 위치가 적용된다.
       const style = this.datetimeElement.style;
-      style.position = this.options.isPositionFixed ? "fixed" : "";
+      style.position = this.options.isPositionFixed ? 'fixed' : '';
       style.top = `${top}px`;
       style.left = `${left}px`;
       style.zIndex = String(this.options.zIndex);
@@ -709,9 +724,9 @@ export class DateTimePicker {
     }
     this.isVisible = false;
 
-    this.datetimeElement.classList.remove("show");
+    this.datetimeElement.classList.remove('show');
 
-    this.datetimeElement.classList.add("hide");
+    this.datetimeElement.classList.add('hide');
 
     unregisterPopup(this.popupClient);
   }
@@ -763,7 +778,7 @@ export class DateTimePicker {
    */
   private initTargetEvent() {
     if (this.targetElement) {
-      this.targetElement.addEventListener("click", this._targetClickEvent);
+      this.targetElement.addEventListener('click', this._targetClickEvent);
     }
   }
 
@@ -810,8 +825,10 @@ export class DateTimePicker {
   }
 
   private dateChangeEvent(e: Event) {
-    const disabled = this.initMode === DateViewMode.year ? this.isYearDisabled(this.currentDate.getYear())
-      : this.initMode === DateViewMode.month ? this.isMonthDisabled(this.currentDate.getYear(), this.currentDate.getMonth() - 1)
+    const disabled = this.initMode === DateViewMode.year
+      ? this.isYearDisabled(this.currentDate.getYear())
+      : this.initMode === DateViewMode.month
+        ? this.isMonthDisabled(this.currentDate.getYear(), this.currentDate.getMonth() - 1)
         : this.isDayDisabled(this.currentDate);
     if (this.destroyed || disabled) return false;
     const formatValue = this.currentDate.format(this.dateFormat);
@@ -841,13 +858,13 @@ export class DateTimePicker {
   private createDatetimeTemplate() {
     const showMonthAfterYear = this.options.showMonthAfterYear;
 
-    const datetimeTemplate = `<div class="ddtp-datetime ${this.options.isRTL ? "rtl" : ""}" view-mode="${this._viewMode}">
-			<div class="ddtp-header">
-                <span class="${showMonthAfterYear ? "ddtp-header-year" : "ddtp-header-month"}"></span>
-                <span class="${showMonthAfterYear ? "ddtp-header-month" : "ddtp-header-year"}"></span>
+    const datetimeTemplate = `<div class="ddtp-datetime ${this.options.isRTL ? 'rtl' : ''}" view-mode="${this._viewMode}">
+            <div class="ddtp-header">
+                <span class="${showMonthAfterYear ? 'ddtp-header-year' : 'ddtp-header-month'}"></span>
+                <span class="${showMonthAfterYear ? 'ddtp-header-month' : 'ddtp-header-year'}"></span>
 
                 <span class="ddtp-date-move">  
-                    ${this.options.enableTodayBtn ? `<button type="button" class="ddtp-today">${escapeHtml(this.language.getMessage("today"))}</button>` : ""}
+                    ${this.options.enableTodayBtn ? `<button type="button" class="ddtp-today">${escapeHtml(this.language.getMessage('today'))}</button>` : ''}
                     <a href="#" class="ddtp-move-btn prev">
                         <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="#000000"><path d="M0 0h24v24H0z" fill="none"/><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
                     </a>
@@ -855,11 +872,11 @@ export class DateTimePicker {
                         <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="#000000"><path d="M0 0h24v24H0z" fill="none"/><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
                     </a> 
                 </span>
-			</div>
+            </div>
             <div class="ddtp-body">
                 <table class="ddtp-days">
                     <thead class="ddtp-day-header">
-                        <tr>		
+                        <tr>
                             <td class="ddtp-day-label ${DAY_STYLE_CLASS[this.dayOrder[0]]}">${escapeHtml(this.language.getWeeksMessage(this.dayOrder[0]))}</td>
                             <td class="ddtp-day-label ${DAY_STYLE_CLASS[this.dayOrder[1]]}">${escapeHtml(this.language.getWeeksMessage(this.dayOrder[1]))}</td>
                             <td class="ddtp-day-label ${DAY_STYLE_CLASS[this.dayOrder[2]]}">${escapeHtml(this.language.getWeeksMessage(this.dayOrder[2]))}</td>
@@ -891,7 +908,7 @@ export class DateTimePicker {
                             </div>
                         </div>
                         <div class="ddtp-btn">
-                            <button type="button" class="time-select">${escapeHtml(this.language.getMessage("ok"))}</button>
+                            <button type="button" class="time-select">${escapeHtml(this.language.getMessage('ok'))}</button>
                         </div>
                 </div>
 
@@ -927,7 +944,7 @@ export class DateTimePicker {
    * 년 달력 그리기
    */
   private yearDraw(beforeChangeDatepickerCheck?: boolean) {
-    const currentYear = this.currentDate.format("YYYY");
+    const currentYear = this.currentDate.format('YYYY');
 
     if (beforeChangeDatepickerCheck !== false && this.initMode == DateViewMode.year) {
       this.beforeChangeDatepicker();
@@ -936,7 +953,7 @@ export class DateTimePicker {
 
     const startYear = +currentYear - 8;
 
-    (this.datetimeElement.querySelector(".ddtp-header-year") as Element).textContent = `${startYear} ~ ${startYear + 15}`;
+    (this.datetimeElement.querySelector('.ddtp-header-year') as Element).textContent = `${startYear} ~ ${startYear + 15}`;
 
     const beforeDrawDateFlag = isFunction(this.options.beforeDrawDate);
     const beforeDrawDateFn = beforeDrawDateFlag ? this.options.beforeDrawDate : false;
@@ -947,30 +964,30 @@ export class DateTimePicker {
 
       const disabled = this.isYearDisabled(year);
 
-      let addStylceClass = disabled ? " disabled" : "";
+      let addStylceClass = disabled ? ' disabled' : '';
 
-      let tooltip = "";
+      let tooltip = '';
       if (beforeDrawDateFlag && beforeDrawDateFn) {
         const reval = beforeDrawDateFn({ mode: this._viewMode, date: year });
-        addStylceClass += reval?.style ? " " + escapeHtml(reval.style) : "";
+        addStylceClass += reval?.style ? ` ${escapeHtml(reval.style)}` : '';
         tooltip = reval?.tooltip;
-        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : "";
+        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : '';
       }
 
       calHTML.push(`<div class="ddtp-year ${addStylceClass}" data-year="${year}" ${tooltip}>${year}</div>`);
     }
-    (this.datetimeElement.querySelector(".ddtp-years") as Element).innerHTML = calHTML.join("");
+    (this.datetimeElement.querySelector('.ddtp-years') as Element).innerHTML = calHTML.join('');
 
     if (this.initMode == DateViewMode.year) {
       this.afterChangeDatepicker();
     }
 
-    this.datetimeElement.querySelectorAll(".ddtp-year")?.forEach((yearEle) => {
-      yearEle.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelectorAll('.ddtp-year')?.forEach((yearEle) => {
+      yearEle.addEventListener('click', (e: Event) => {
         const targetEle = e.target as Element;
 
         if (targetEle) {
-          const year = targetEle.getAttribute("data-year");
+          const year = targetEle.getAttribute('data-year');
 
           if (year) {
             const numYear = +year;
@@ -1006,10 +1023,10 @@ export class DateTimePicker {
       return;
     }
 
-    const year = this.currentDate.format("YYYY");
-    (this.datetimeElement.querySelector(".ddtp-header-year") as Element).textContent = `${year}`;
+    const year = this.currentDate.format('YYYY');
+    (this.datetimeElement.querySelector('.ddtp-header-year') as Element).textContent = `${year}`;
 
-    (this.datetimeElement.querySelector(".ddtp-header-month") as Element).textContent = this.currentDate.format("MMMM");
+    (this.datetimeElement.querySelector('.ddtp-header-month') as Element).textContent = this.currentDate.format('MMMM');
 
     const beforeDrawDateFlag = isFunction(this.options.beforeDrawDate);
     const beforeDrawDateFn = beforeDrawDateFlag ? this.options.beforeDrawDate : false;
@@ -1018,29 +1035,29 @@ export class DateTimePicker {
     for (let i = 0; i < 12; i++) {
       const disabled = this.isMonthDisabled(+year, i);
 
-      let addStylceClass = disabled ? " disabled" : "";
-      let tooltip = "";
+      let addStylceClass = disabled ? ' disabled' : '';
+      let tooltip = '';
       if (beforeDrawDateFlag && beforeDrawDateFn) {
-        const reval = beforeDrawDateFn({ mode: this._viewMode, date: year + "/" + (i + 1) });
-        addStylceClass += reval?.style ? " " + escapeHtml(reval.style) : "";
+        const reval = beforeDrawDateFn({ mode: this._viewMode, date: `${year}/${i + 1}` });
+        addStylceClass += reval?.style ? ` ${escapeHtml(reval.style)}` : '';
         tooltip = reval?.tooltip;
-        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : "";
+        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : '';
       }
 
-      calHTML.push(`<div class="ddtp-month ${addStylceClass}" data-month="${i}" ${tooltip}>${escapeHtml(this.language.getMonthsMessage(i, "abbr"))}</div>`);
+      calHTML.push(`<div class="ddtp-month ${addStylceClass}" data-month="${i}" ${tooltip}>${escapeHtml(this.language.getMonthsMessage(i, 'abbr'))}</div>`);
     }
-    (this.datetimeElement.querySelector(".ddtp-months") as Element).innerHTML = calHTML.join("");
+    (this.datetimeElement.querySelector('.ddtp-months') as Element).innerHTML = calHTML.join('');
 
     if (this.initMode == DateViewMode.month) {
       this.afterChangeDatepicker();
     }
 
-    this.datetimeElement.querySelectorAll(".ddtp-month")?.forEach((monthEle) => {
-      monthEle.addEventListener("click", (e: Event) => {
+    this.datetimeElement.querySelectorAll('.ddtp-month')?.forEach((monthEle) => {
+      monthEle.addEventListener('click', (e: Event) => {
         const targetEle = e.target as Element;
 
         if (targetEle) {
-          const month = targetEle.getAttribute("data-month");
+          const month = targetEle.getAttribute('data-month');
 
           if (month) {
             if (this.isMonthDisabled(this.currentDate.getYear(), +month)) {
@@ -1099,8 +1116,6 @@ export class DateTimePicker {
     const currentMonth = monthFirstDate.getMonth();
     monthFirstDate.setDate(1);
 
-
-
     let day = monthFirstDate.getDay();
 
     day = day - this.dayOrder[0];
@@ -1126,7 +1141,7 @@ export class DateTimePicker {
       const dateItemFormat = dateItem.format('YYYY-MM-DD');
 
       if (i % 7 == 0) {
-        calHTML.push((i == 0 ? "" : "</tr>") + "<tr>");
+        calHTML.push(`${i == 0 ? '' : '</tr>'}<tr>`);
       }
 
       const disabled = this.isDayDisabled(dateItem);
@@ -1136,26 +1151,26 @@ export class DateTimePicker {
 
       if (dateItemMonth != currentMonth) {
         // 연도를 포함해 이전 달(old) / 다음 달(new)을 판단한다.
-        addStylceClass += dateItem.getYear() * 12 + dateItemMonth < monthDate.getYear() * 12 + currentMonth ? " old" : " new";
+        addStylceClass += dateItem.getYear() * 12 + dateItemMonth < monthDate.getYear() * 12 + currentMonth ? ' old' : ' new';
       }
 
-      addStylceClass += this.todayDate == dateItemFormat ? " ddtp-today" : "";
+      addStylceClass += this.todayDate == dateItemFormat ? ' ddtp-today' : '';
       addStylceClass += !this.isRange && this.currentDate.format('YYYY-MM-DD') === dateItemFormat ? ' select' : '';
       if (this.isRange && !this.options.showOutsideDays && dateItemMonth !== currentMonth) addStylceClass += ' ddtp-outside-hidden';
-      addStylceClass += disabled ? " disabled" : "";
+      addStylceClass += disabled ? ' disabled' : '';
 
-      let tooltip = "";
+      let tooltip = '';
       if (beforeDrawDateFlag && beforeDrawDateFn) {
         const reval = beforeDrawDateFn({ mode: this._viewMode, item: dateItem, date: dateItem.format(this.dateFormat) });
-        addStylceClass += reval?.style ? " " + escapeHtml(reval.style) : "";
+        addStylceClass += reval?.style ? ` ${escapeHtml(reval.style)}` : '';
 
-        addStylceClass += reval?.check ? " ddtp-event" : "";
+        addStylceClass += reval?.check ? ' ddtp-event' : '';
         tooltip = reval?.tooltip;
-        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : "";
+        tooltip = tooltip ? `title="${escapeHtml(tooltip)}"` : '';
       }
 
       // 기간 선택은 접근성 속성을 처음부터 HTML 에 넣는다. 그린 뒤 setAttribute 로 다시 쓰면 DOM 변경 기록이 칸 수만큼 늘어난다.
-      let aria = "";
+      let aria = '';
       if (this.isRange) {
         const midnight = new Date(0);
         midnight.setFullYear(dateItem.getYear(), dateItem.getMonth() - 1, dateItem.getDate());
@@ -1163,15 +1178,14 @@ export class DateTimePicker {
         const hidden = !this.options.showOutsideDays && dateItemMonth !== currentMonth;
         aria = ` aria-selected="false" aria-disabled="${disabled}" tabindex="${disabled || hidden ? -1 : 0}" aria-label="${escapeHtml(format(midnight, this.dateFormat, this.language))}"`;
       }
-      calHTML.push(`<td class="ddtp-day ${addStylceClass}" data-year="${dateItem.getYear()}" data-day="${dateItem.format("M,D")}"${aria} ${tooltip}>`);
-      calHTML.push(`<span>${dateItem.format("d")}</span>`);
-      calHTML.push("</td>");
+      calHTML.push(`<td class="ddtp-day ${addStylceClass}" data-year="${dateItem.getYear()}" data-day="${dateItem.format('M,D')}"${aria} ${tooltip}>`);
+      calHTML.push(`<span>${dateItem.format('d')}</span>`);
+      calHTML.push('</td>');
     }
 
-    calHTML.push("</tr>");
+    calHTML.push('</tr>');
 
-    target.innerHTML = calHTML.join("");
-
+    target.innerHTML = calHTML.join('');
   }
 
   private parseRangeDate(value: Date | string | null | undefined): Date | null {
@@ -1195,7 +1209,7 @@ export class DateTimePicker {
     }
     if (o.responsiveOptions?.breakpoint !== undefined && (!Number.isFinite(o.responsiveOptions.breakpoint) || o.responsiveOptions.breakpoint <= 0)) throw new RangeError('Invalid breakpoint');
     for (const date of o.disabledDates || []) this.disabledRangeDays.add(calendarDay(this.parseRangeDate(date)!));
-    if ((o.disabledWeekdays || []).some(day => !Number.isInteger(day) || day < 0 || day > 6)) throw new RangeError('Invalid disabled weekday');
+    if ((o.disabledWeekdays || []).some((day) => !Number.isInteger(day) || day < 0 || day > 6)) throw new RangeError('Invalid disabled weekday');
     let start = this.parseRangeDate(o.startDate), end = this.parseRangeDate(o.endDate);
     // period 는 시작일이 없을 때만 쓴다. 종료일은 endDate, 없으면 오늘이고 시작일은 종료일 − 기간이다. (startDate 가 있으면 무시)
     // 형식이 올바르지 않으면 기간을 알 수 없으므로 시작일을 종료일과 같게 둔다. (규칙에 맞지 않는 기간은 아래 검증에서 RangeError)
@@ -1217,9 +1231,9 @@ export class DateTimePicker {
 
   private rangeDayDisabled(date: Date) {
     const day = calendarDay(date);
-    return (Number.isFinite(this.minDate) && day < calendarDay(new Date(this.minDate))) ||
-      (Number.isFinite(this.maxDate) && day > calendarDay(new Date(this.maxDate))) ||
-      this.disabledRangeDays.has(day) || (this.options.disabledWeekdays || []).includes(date.getDay());
+    return (Number.isFinite(this.minDate) && day < calendarDay(new Date(this.minDate)))
+      || (Number.isFinite(this.maxDate) && day > calendarDay(new Date(this.maxDate)))
+      || this.disabledRangeDays.has(day) || (this.options.disabledWeekdays || []).includes(date.getDay());
   }
 
   private validRange(start: Date | null, end: Date | null): boolean {
@@ -1247,7 +1261,7 @@ export class DateTimePicker {
   }
 
   private formatRange(range: DateRangeResult) {
-    return range.startDate ? format(range.startDate, this.dateFormat, this.language) + (range.endDate ? ' ~ ' + format(range.endDate, this.dateFormat, this.language) : '') : '';
+    return range.startDate ? format(range.startDate, this.dateFormat, this.language) + (range.endDate ? ` ~ ${format(range.endDate, this.dateFormat, this.language)}` : '') : '';
   }
 
   private writeRangeValue() {
@@ -1439,7 +1453,7 @@ export class DateTimePicker {
     this.datetimeElement.querySelector('.ddtp-range-clear')?.addEventListener('click', () => this.clearRange());
     this.datetimeElement.querySelector('.ddtp-range-confirm')?.addEventListener('click', () => this.confirmRange());
     this.datetimeElement.querySelector('.ddtp-range-cancel')?.addEventListener('click', () => this.cancelRange());
-    container.addEventListener('mouseover', event => {
+    container.addEventListener('mouseover', (event) => {
       // 종료일을 기다리는 중이거나, 종료일만 남아 시작일을 다시 고르는 중일 때 미리보기를 보여 준다.
       const waiting = this.rangeState.selecting === 'end' || (!this.rangeState.startDate && !!this.rangeState.endDate);
       if (!this.options.showRangePreview || !waiting) return;
@@ -1451,7 +1465,7 @@ export class DateTimePicker {
       this.paintRange();
     });
     container.addEventListener('mouseleave', () => { if (!this.rangeState.activeDate) return; this.rangeState.activeDate = null; this.paintRange(); });
-    container.addEventListener('keydown', event => {
+    container.addEventListener('keydown', (event) => {
       const cell = (event.target as Element).closest('.ddtp-day');
       if (cell && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
@@ -1463,7 +1477,7 @@ export class DateTimePicker {
       // 시작 / 종료 시간을 항상 함께 보여준다. 변경은 즉시 반영되므로 시간 확인 버튼은 두지 않는다.
       const times = this.datetimeElement.querySelector('.ddtp-times')!;
       times.classList.add('ddtp-range-times');
-      times.innerHTML = (['start', 'end'] as const).map(endpoint => `<div class="ddtp-range-time" data-endpoint="${endpoint}">
+      times.innerHTML = (['start', 'end'] as const).map((endpoint) => `<div class="ddtp-range-time" data-endpoint="${endpoint}">
         <div class="ddtp-range-time-title">${escapeHtml(this.language.getMessage(endpoint === 'start' ? 'rangeStart' : 'rangeEnd'))}</div>
         <div class="ddtp-range-time-fields">
           <div class="ddtp-time"><span>H: </span><input type="number" class="ddtp-hour" min="0" max="23" maxlength="2"><input type="range" min="0" max="23" class="ddtp-hour-range"></div>
@@ -1484,11 +1498,11 @@ export class DateTimePicker {
         const input = group.querySelector(`.ddtp-${token}`) as HTMLInputElement;
         const slider = group.querySelector(`.ddtp-${token}-range`) as HTMLInputElement;
         input.value = slider.value = this.currentDate.format(token === 'hour' ? 'HH' : 'mm');
-        input.addEventListener('input', e => {
+        input.addEventListener('input', (e) => {
           input.value = slider.value = leftPad(Math.min(this.getTimeNumberValue(input.value), max), 2);
           this.updateRangeTime(e, endpoint);
         });
-        slider.addEventListener('input', e => {
+        slider.addEventListener('input', (e) => {
           input.value = leftPadClamp(slider.value, 2, '0');
           this.updateRangeTime(e, endpoint);
         });
@@ -1534,7 +1548,7 @@ export class DateTimePicker {
       option.textContent = preset.label;
       select.append(option);
     }
-    select.addEventListener('change', event => {
+    select.addEventListener('change', (event) => {
       if (!this.applyPeriod(parseRangePeriod(select.value), event)) { this.periodKey = ''; this.syncPeriodSelect(); }
     });
     if (this.options.inline) {
@@ -1594,10 +1608,10 @@ export class DateTimePicker {
   // periodOptions({ value, label }[]) 를 프리셋으로 해석한다. 주지 않으면 기본 5개 항목이다. value 는 maxRange 와 같은 형식('10d' · '2w' · '3m' · '1y')이다.
   // label 을 생략하면 메시지 키(period + value)를, 그것도 없으면 단위 메시지('2w' → periodWeeks)를 쓰고, 일 단위는 value 를 그대로 쓴다. 올바르지 않거나 중복된 value 는 RangeError.
   private resolvePeriodPresets(): PeriodPreset[] {
-    const list: PeriodOption[] = this.options.periodOptions ?? DEFAULT_PERIOD_VALUES.map(value => ({ value }));
+    const list: PeriodOption[] = this.options.periodOptions ?? DEFAULT_PERIOD_VALUES.map((value) => ({ value }));
     if (!Array.isArray(list)) throw new RangeError('Invalid period options');
     const seen = new Set<string>();
-    return list.map(item => {
+    return list.map((item) => {
       const period = typeof item?.value === 'string' ? parseRangePeriod(item.value) : null;
       if (!period) throw new RangeError('Invalid period options');
       const id = `${period.value}${period.unit}`;
@@ -1767,8 +1781,7 @@ export class DateTimePicker {
       const [hour, minute] = this.rangeTimeInputs(endpoint);
       date.setHours(+hour.value, +minute.value, 0, 0);
       const message = start && end ? this.rangeSelectError(start, end) : '';
-      if (message) { this.rangeError = message; this.rangeRejectedDay = null; this.paintRange(); }
-      else { this.rangeError = ''; this.applyRange(start, end, event); }
+      if (message) { this.rangeError = message; this.rangeRejectedDay = null; this.paintRange(); } else { this.rangeError = ''; this.applyRange(start, end, event); }
     }
     this.syncRangeTime();
   }

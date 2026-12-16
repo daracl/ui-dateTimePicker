@@ -1,0 +1,19 @@
+shellEmulator: true
+
+trustPolicy: no-downgrade
+
+minimumReleaseAgeExclude:
+  - "@daracl/lint-config"
+
+# @types/node@20 이 요구하는 버전. 이전 버전보다 신뢰 근거(provenance)가 낮게 게시돼 no-downgrade 에 걸린다(ui-grid 와 같은 예외)
+trustPolicyExclude:
+  - undici-types@6.21.0
+
+# typedoc 이 쓰는 minimatch 를 취약점이 고쳐진 버전으로 올린다(이전 package.json 의 overrides)
+overrides:
+  "typedoc>minimatch": "^11.0.1"
+
+# 설치 스크립트 실행을 허용하는 패키지
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true

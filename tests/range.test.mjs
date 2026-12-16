@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test, before, after, beforeEach, afterEach } from 'node:test';
-import { chromium } from 'playwright';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 import { ENGLISH } from './english.mjs';
 
 let browser, page, errors;
@@ -11,12 +11,12 @@ beforeEach(async () => {
   page = await browser.newPage({ timezoneId: 'America/New_York' });
   page.setDefaultTimeout(5000);
   errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setContent('<input id="input"><div id="calendar"></div><div id="other"></div>');
   await page.addStyleTag({ path: fileURLToPath(new URL('../dist/daracl.datetimepicker.min.css', import.meta.url)) });
   await page.addScriptTag({ path: fileURLToPath(new URL('../dist/daracl.datetimepicker.min.umd.js', import.meta.url)) });
   // 기본 언어는 한국어다. 이 파일의 기존 테스트는 영어 문구를 기대하므로 영어 메시지를 적용한다. (한국어 기본값은 defaults.test.mjs)
-  await page.evaluate(message => Daracl.dateTimePicker.setMessage(message), ENGLISH);
+  await page.evaluate((message) => Daracl.dateTimePicker.setMessage(message), ENGLISH);
 });
 afterEach(async () => { await page.close(); assert.deepEqual(errors, []); });
 const create = async (options = {}, message) => page.evaluate(([options, message]) => {
@@ -31,8 +31,7 @@ const state = () => page.evaluate(() => {
 test('range selection, preview, inclusive length, event order, clear and cancel', async () => {
   await page.evaluate(() => {
     window.events = [];
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', confirmButton: true,
-      onRangeStart: () => events.push('start'), onRangeChange: () => events.push('change'), onRangeComplete: () => events.push('complete'), onRangeConfirm: () => events.push('confirm'), onRangeCancel: () => events.push('cancel') });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', confirmButton: true, onRangeStart: () => events.push('start'), onRangeChange: () => events.push('change'), onRangeComplete: () => events.push('complete'), onRangeConfirm: () => events.push('confirm'), onRangeCancel: () => events.push('cancel') });
   });
   await day(11, 5).locator('span').click();
   assert.equal((await state()).selecting, 'end');
@@ -79,7 +78,7 @@ test('selecting a date before the start swaps by default and keeps each endpoint
   assert.equal(blocked.complete, false); assert.match(blocked.startDate, /^2026-11-12/);
   // 거부 사유가 status 에 표시된다. (비활성 날짜 포함)
   assert.equal(await page.locator('.ddtp-range-status').textContent(), 'The range includes dates that cannot be selected.');
-  assert.equal(await page.locator('.ddtp-range-status').evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await page.locator('.ddtp-range-status').evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   // 비활성 요일도 같은 방식으로 안내한다.
   await create({ disabledWeekdays: [0], autoClose: false, confirmButton: true });
   await day(11, 5).click(); await day(11, 12).click();
@@ -91,7 +90,7 @@ test('selecting a date before the start swaps by default and keeps each endpoint
   assert.equal(await page.locator('.ddtp-range-status').textContent(), '10일은 선택 불가');
   await day(11, 9).click();
   assert.equal((await state()).complete, true);
-  assert.equal(await page.locator('.ddtp-range-status').evaluate(el => el.classList.contains('ddtp-range-error')), false);
+  assert.equal(await page.locator('.ddtp-range-status').evaluate((el) => el.classList.contains('ddtp-range-error')), false);
 });
 for (const allowSameDate of [false, true]) test(`same date ${allowSameDate}`, async () => {
   await create({ allowSameDate });
@@ -137,7 +136,7 @@ test('responsive months, consecutive navigation, outside dates and state preserv
   await page.setViewportSize({ width: 1200, height: 800 });
   await create({ showOutsideDays: false });
   assert.equal(await page.locator('.ddtp-days').count(), 2);
-  const boxes = await page.locator('.ddtp-days').evaluateAll(tables => tables.map(t => { const r = t.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
+  const boxes = await page.locator('.ddtp-days').evaluateAll((tables) => tables.map((t) => { const r = t.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
   assert.equal(boxes[0].y, boxes[1].y); assert.ok(boxes[1].x > boxes[0].x);
   await day(11, 5).click();
   await page.setViewportSize({ width: 390, height: 800 });
@@ -203,9 +202,7 @@ test('retaining end date revalidates range and snapshots are isolated', async ()
 test('veto hooks, instance isolation and legacy redraw hooks', async () => {
   await page.evaluate(() => {
     window.draws = 0; window.veto = true; window.selected = 0;
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05',
-      beforeSelectRange: () => !veto, onSelect: () => { selected++; return false; },
-      beforeChangeDatepicker: (_value, done) => done(true), afterChangeDatepicker: () => draws++ });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', beforeSelectRange: () => !veto, onSelect: () => { selected++; return false; }, beforeChangeDatepicker: (_value, done) => done(true), afterChangeDatepicker: () => draws++ });
     window.other = Daracl.dateTimePicker.create('#other', { inline: true, selectionMode: 'range' });
   });
   assert.equal(await page.evaluate(() => draws), 1);
@@ -220,7 +217,7 @@ test('veto hooks, instance isolation and legacy redraw hooks', async () => {
 test('dark theme uses themed range colors', async () => {
   await page.addStyleTag({ path: fileURLToPath(new URL('../dist/theme-vars.css', import.meta.url)) });
   await create({ startDate: '2026-11-05', endDate: '2026-11-12' });
-  const colors = () => page.locator('.ddtp-in-range').first().evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color }));
+  const colors = () => page.locator('.ddtp-in-range').first().evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color }));
   const light = await colors();
   await page.evaluate(() => document.documentElement.setAttribute('data-daracl-theme', 'dark'));
   const dark = await colors();
@@ -245,7 +242,7 @@ test('datetime same-day selection and keyboard selection use valid endpoint time
 
 test('inclusive days survive DST transitions and callback Date mutation', async () => {
   await page.evaluate(() => {
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-03-01', onRangeChange: range => range.startDate?.setFullYear(2000) });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-03-01', onRangeChange: (range) => range.startDate?.setFullYear(2000) });
   });
   await day(3, 7).click(); await day(3, 9).click();
   assert.equal((await state()).days, 3); assert.match((await state()).startDate, /^2026/);
@@ -253,12 +250,9 @@ test('inclusive days survive DST transitions and callback Date mutation', async 
 
 test('range options fail early without DOM changes and single mode ignores range options', async () => {
   const result = await page.evaluate(() => {
-    const invalid = [{ mode: 'time' }, { startDate: 'bad' },
-      { startDate: '2026-11-12', endDate: '2026-11-05' }, { numberOfMonths: 0 }, { minRange: -1 },
-      { maxRange: 0 }, { disabledWeekdays: [7] }, { responsiveOptions: { breakpoint: -1 } }];
-    const failures = invalid.map(options => {
-      try { Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', ...options }); return false; }
-      catch { return true; }
+    const invalid = [{ mode: 'time' }, { startDate: 'bad' }, { startDate: '2026-11-12', endDate: '2026-11-05' }, { numberOfMonths: 0 }, { minRange: -1 }, { maxRange: 0 }, { disabledWeekdays: [7] }, { responsiveOptions: { breakpoint: -1 } }];
+    const failures = invalid.map((options) => {
+      try { Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', ...options }); return false; } catch { return true; }
     });
     const unchanged = document.querySelector('#calendar').innerHTML === '';
     const single = Daracl.dateTimePicker.create('#calendar', { inline: true, numberOfMonths: 0, startDate: 'bad' });
@@ -276,7 +270,7 @@ test('closing with Escape or an outside click cancels an unconfirmed selection',
     await page.locator('#input').click();
     await day(11, 20, '.daracl-datetime-wrapper.show').click();
     assert.equal((await state()).complete, false);
-    if (close === 'escape') await page.keyboard.press('Escape'); else await page.locator('#other').evaluate(el => el.click());
+    if (close === 'escape') await page.keyboard.press('Escape'); else await page.locator('#other').evaluate((el) => el.click());
     assert.equal(await page.locator('.daracl-datetime-wrapper.show').count(), 0, close);
     const restored = await state();
     assert.equal(restored.complete, true, close);
@@ -291,7 +285,7 @@ test('closing with Escape or an outside click cancels an unconfirmed selection',
 });
 
 test('a single initial startDate or endDate fills both ends unless the range rules reject it', async () => {
-  const init = options => page.evaluate(options => {
+  const init = (options) => page.evaluate((options) => {
     window.picker?.destroy();
     window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', ...options });
   }, options);
@@ -323,10 +317,10 @@ test('an end date outside minRange or maxRange shows a prominent status message 
   await day(11, 5).click(); await day(11, 6).click();
   assert.equal((await state()).complete, false);
   assert.equal(await status.textContent(), 'Select at least 3 days.');
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   assert.equal(await status.getAttribute('aria-live'), 'assertive');
   // 오류가 색으로도 구분되어야 한다 (일반 상태와 글자색이 다르다).
-  const errorColor = await status.evaluate(el => getComputedStyle(el).color);
+  const errorColor = await status.evaluate((el) => getComputedStyle(el).color);
   await day(11, 20).click();
   assert.equal(await status.textContent(), 'You can select up to 5 days.');
   // 호버 미리보기로 다시 그려져도 메시지가 유지된다.
@@ -335,14 +329,14 @@ test('an end date outside minRange or maxRange shows a prominent status message 
   // 유효한 종료일을 고르면 메시지가 사라진다.
   await day(11, 8).click();
   assert.equal((await state()).days, 4);
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), false);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), false);
   assert.match(await status.textContent(), /\(4\)$/);
-  assert.notEqual(await status.evaluate(el => getComputedStyle(el).color), errorColor);
+  assert.notEqual(await status.evaluate((el) => getComputedStyle(el).color), errorColor);
   // 다시 시작일을 고르거나 취소하면 오류가 남지 않는다.
   await day(11, 1).click(); await day(11, 2).click();
   assert.match(await status.textContent(), /^Select at least 3 days/);
   await page.locator('.ddtp-range-cancel').click();
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), false);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), false);
   // allowSameDate: false 는 최소 2일이다. 사용자 메시지도 {days} 를 치환한다.
   await create({ allowSameDate: false, autoClose: false }, { rangeMin: '최소 {days}일' });
   await day(11, 5).click(); await day(11, 5).click();
@@ -354,7 +348,7 @@ test('pressing a rejected end date again restarts the range from that date', asy
   const status = page.locator('.ddtp-range-status');
   await page.evaluate(() => {
     window.starts = [];
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', selectionMode: 'range', disabledDates: ['2026-11-10'], autoClose: false, confirmButton: true, onRangeStart: date => starts.push(date.getDate()) });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', selectionMode: 'range', disabledDates: ['2026-11-10'], autoClose: false, confirmButton: true, onRangeStart: (date) => starts.push(date.getDate()) });
   });
   await day(11, 6).click(); await day(11, 13).click();
   assert.equal(await status.textContent(), 'The range includes dates that cannot be selected.');
@@ -362,40 +356,39 @@ test('pressing a rejected end date again restarts the range from that date', asy
   await day(11, 13).click();
   const restarted = await state();
   assert.equal(restarted.complete, false); assert.match(restarted.startDate, /^2026-11-13/); assert.equal(restarted.endDate, null); assert.equal(restarted.selecting, 'end');
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), false);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), false);
   assert.equal(await status.textContent(), 'Select end date');
   assert.deepEqual(await page.evaluate(() => starts), [6, 13]);
   await day(11, 15).click();
   assert.equal((await state()).days, 3);
   // 다른 날짜를 누르면 기존처럼 종료일로 처리한다.
   await day(11, 1).click(); await day(11, 20).click();
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   await day(11, 2).click();
   assert.match((await state()).startDate, /^2026-11-01/); assert.match((await state()).endDate, /^2026-11-02/);
   // 길이 제한(minRange)으로 거부된 날짜도 같은 방식으로 시작일이 된다.
   await create({ minRange: 3, autoClose: false, confirmButton: true });
   await day(11, 5).click(); await day(11, 6).click();
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   await day(11, 6).click();
   assert.match((await state()).startDate, /^2026-11-06/); assert.equal((await state()).complete, false);
 });
 
 test('disabled days are drawn with a hatch pattern, strike-through and a not-allowed cursor', async () => {
   await create({ disabledDates: ['2026-11-10'], autoClose: false });
-  const style = await day(11, 10).evaluate(cell => { const css = getComputedStyle(cell), span = getComputedStyle(cell.querySelector('span')); return { image: css.backgroundImage, cursor: css.cursor, line: span.textDecorationLine }; });
+  const style = await day(11, 10).evaluate((cell) => { const css = getComputedStyle(cell), span = getComputedStyle(cell.querySelector('span')); return { image: css.backgroundImage, cursor: css.cursor, line: span.textDecorationLine }; });
   assert.match(style.image, /repeating-linear-gradient/);
   assert.equal(style.cursor, 'not-allowed');
   assert.equal(style.line, 'line-through');
-  const normal = await day(11, 9).evaluate(cell => ({ image: getComputedStyle(cell).backgroundImage, line: getComputedStyle(cell.querySelector('span')).textDecorationLine }));
+  const normal = await day(11, 9).evaluate((cell) => ({ image: getComputedStyle(cell).backgroundImage, line: getComputedStyle(cell.querySelector('span')).textDecorationLine }));
   assert.equal(normal.image, 'none'); assert.equal(normal.line, 'none');
 });
 
 test('pressing the end date of a complete range keeps the start and re-selects only the end', async () => {
   for (const resetRangeOnStart of [true, false]) {
-    await page.evaluate(resetRangeOnStart => {
+    await page.evaluate((resetRangeOnStart) => {
       window.picker?.destroy(); window.log = [];
-      window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', selectionMode: 'range', autoClose: false, confirmButton: true, resetRangeOnStart,
-        onRangeStart: date => log.push('start' + date.getDate()), onRangeChange: range => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
+      window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', selectionMode: 'range', autoClose: false, confirmButton: true, resetRangeOnStart, onRangeStart: (date) => log.push(`start${date.getDate()}`), onRangeChange: (range) => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
     }, resetRangeOnStart);
     await day(11, 6).click(); await day(11, 12).click();
     assert.equal((await state()).complete, true);
@@ -421,7 +414,7 @@ test('a double click or a held key on the end date does not undo the range it ju
   await day(11, 12).focus();
   await page.keyboard.press('Enter');
   assert.equal((await state()).complete, false);
-  await day(11, 12).evaluate(cell => cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })));
+  await day(11, 12).evaluate((cell) => cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })));
   assert.equal((await state()).complete, false);
   await page.keyboard.press('Enter');
   assert.equal((await state()).complete, true);
@@ -435,7 +428,7 @@ test('a same-day end time earlier than the start time is rejected with a message
   await day(11, 6).click(); await day(11, 6).click();
   assert.equal((await state()).complete, false);
   assert.equal(await status.textContent(), 'The end time must be later than the start time.');
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   // 종료 시간을 시작 시간보다 늦게 고쳐서 같은 날짜를 다시 고르면 완료된다. (거부 직후 같은 날짜 재클릭은 새 시작일이므로 다른 날짜로 확인)
   await page.locator('.ddtp-range-time[data-endpoint="end"] .ddtp-hour').fill('20');
   await day(11, 8).click();
@@ -450,7 +443,7 @@ test('a same-day end time earlier than the start time is rejected with a message
 
 test('range painting keeps aria state correct and only writes DOM values that changed', async () => {
   await create({ disabledDates: ['2026.11.10'], showOutsideDays: false, autoClose: false, confirmButton: true, format: 'YYYY.MM.DD', initialDate: '2026.11.05' });
-  const attrs = (month, date) => day(month, date).evaluate(cell => ({ selected: cell.getAttribute('aria-selected'), disabled: cell.getAttribute('aria-disabled'), tab: cell.getAttribute('tabindex'), label: cell.getAttribute('aria-label') }));
+  const attrs = (month, date) => day(month, date).evaluate((cell) => ({ selected: cell.getAttribute('aria-selected'), disabled: cell.getAttribute('aria-disabled'), tab: cell.getAttribute('tabindex'), label: cell.getAttribute('aria-label') }));
   // 처음 그린 상태: 속성이 템플릿에 들어 있다.
   assert.deepEqual(await attrs(11, 9), { selected: 'false', disabled: 'false', tab: '0', label: '2026.11.09' });
   assert.deepEqual(await attrs(11, 10), { selected: 'false', disabled: 'true', tab: '-1', label: '2026.11.10' });
@@ -458,14 +451,11 @@ test('range painting keeps aria state correct and only writes DOM values that ch
   await day(11, 5).click();
   // 마우스 미리보기: 같은 칸(또는 칸 안의 span)을 다시 지나가도 DOM 을 쓰지 않는다.
   const records = await page.evaluate(() => {
-    const target = document.querySelector('#calendar'), cell = date => document.querySelector(`#calendar .ddtp-day[data-day="11,${date}"]`);
-    const count = fn => { const observer = new MutationObserver(() => {}); observer.observe(target, { attributes: true, childList: true, subtree: true }); fn(); const list = observer.takeRecords(); observer.disconnect(); return list; };
-    const over = el => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    const target = document.querySelector('#calendar'), cell = (date) => document.querySelector(`#calendar .ddtp-day[data-day="11,${date}"]`);
+    const count = (fn) => { const observer = new MutationObserver(() => {}); observer.observe(target, { attributes: true, childList: true, subtree: true }); fn(); const list = observer.takeRecords(); observer.disconnect(); return list; };
+    const over = (el) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     const first = count(() => over(cell(8)));
-    return { first: first.length, firstAttrs: first.filter(r => r.attributeName !== 'class').length, same: count(() => over(cell(8))).length, span: count(() => over(cell(8).querySelector('span'))).length,
-      previewed: [...document.querySelectorAll('#calendar .ddtp-range-preview')].map(el => el.getAttribute('data-day')),
-      leave: count(() => document.querySelector('#calendar .ddtp-range-months').dispatchEvent(new MouseEvent('mouseleave'))).length,
-      leaveAgain: count(() => document.querySelector('#calendar .ddtp-range-months').dispatchEvent(new MouseEvent('mouseleave'))).length };
+    return { first: first.length, firstAttrs: first.filter((r) => r.attributeName !== 'class').length, same: count(() => over(cell(8))).length, span: count(() => over(cell(8).querySelector('span'))).length, previewed: [...document.querySelectorAll('#calendar .ddtp-range-preview')].map((el) => el.getAttribute('data-day')), leave: count(() => document.querySelector('#calendar .ddtp-range-months').dispatchEvent(new MouseEvent('mouseleave'))).length, leaveAgain: count(() => document.querySelector('#calendar .ddtp-range-months').dispatchEvent(new MouseEvent('mouseleave'))).length };
   });
   assert.equal(records.same, 0); assert.equal(records.span, 0);
   assert.equal(records.firstAttrs, 0); // 미리보기는 클래스만 바꾼다. (aria 속성은 다시 쓰지 않는다)
@@ -476,7 +466,7 @@ test('range painting keeps aria state correct and only writes DOM values that ch
   await day(11, 8).click();
   for (const [date, expected] of [[4, 'false'], [5, 'true'], [6, 'true'], [8, 'true'], [9, 'false']]) assert.equal((await attrs(11, date)).selected, expected, String(date));
   // 다시 그려도(월 이동/크기 변경) 속성 갱신 기록이 칸 수(84)만큼 늘지 않는다.
-  const redraw = await page.evaluate(() => { const target = document.querySelector('#calendar'); const observer = new MutationObserver(() => {}); observer.observe(target, { attributes: true, childList: true, subtree: true }); picker.refresh(false); const list = observer.takeRecords(); observer.disconnect(); return { total: list.length, attrs: list.filter(r => r.type === 'attributes').length }; });
+  const redraw = await page.evaluate(() => { const target = document.querySelector('#calendar'); const observer = new MutationObserver(() => {}); observer.observe(target, { attributes: true, childList: true, subtree: true }); picker.refresh(false); const list = observer.takeRecords(); observer.disconnect(); return { total: list.length, attrs: list.filter((r) => r.type === 'attributes').length }; });
   assert.ok(redraw.attrs < 30, JSON.stringify(redraw));
   assert.deepEqual(await attrs(11, 6), { selected: 'true', disabled: 'false', tab: '0', label: '2026.11.06' });
 });
@@ -511,7 +501,7 @@ test('period select fills a recent range that ends today, commits it and follows
 
 test('period presets respect month ends and are disabled when the range rules reject them', async () => {
   await page.clock.setFixedTime('2026-05-31T12:00:00-04:00');
-  const disabledOf = () => page.locator('#input + select option').evaluateAll(options => options.filter(option => option.disabled).map(option => option.value));
+  const disabledOf = () => page.locator('#input + select option').evaluateAll((options) => options.filter((option) => option.disabled).map((option) => option.value));
   await createLayer({ maxRange: '1M' });
   assert.deepEqual(await disabledOf(), ['3m', '6m', '1y']);
   await page.locator('#input + select').selectOption('1m'); // 5/31 의 1개월은 말일을 보정한 4/30 ~ 5/31 이고 maxRange '1M' 에 맞는다.
@@ -531,24 +521,33 @@ test('period presets respect month ends and are disabled when the range rules re
 });
 
 test('maxRange accepts days, weeks, months and years and measures calendar units from the end date', async () => {
-  const check = specs => page.evaluate(specs => specs.map(([maxRange, start, end]) => {
+  const check = (specs) => page.evaluate((specs) => specs.map(([maxRange, start, end]) => {
     const picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', maxRange });
     const result = picker.validRange(new Date(...start), new Date(...end));
     picker.destroy();
     return result;
   }), specs);
   assert.deepEqual(await check([
-    ['3M', [2026, 10, 5], [2027, 1, 5]], ['3M', [2026, 10, 5], [2027, 1, 6]],
-    ['3M', [2026, 10, 30], [2027, 1, 28]], ['3M', [2026, 10, 30], [2027, 2, 1]],
-    ['1M', [2026, 0, 31], [2026, 1, 28]], ['1M', [2026, 0, 31], [2026, 2, 1]],
-    ['1Y', [2026, 10, 5], [2027, 10, 5]], ['1Y', [2026, 10, 5], [2027, 10, 6]],
-    ['1Y', [2027, 1, 28], [2028, 1, 29]], ['1y', [2027, 1, 28], [2028, 1, 29]],
-    ['2W', [2026, 10, 5], [2026, 10, 19]], ['2W', [2026, 10, 5], [2026, 10, 20]],
-    [30, [2026, 10, 5], [2026, 11, 4]], [30, [2026, 10, 5], [2026, 11, 5]],
-    ['30', [2026, 10, 5], [2026, 11, 4]], ['30', [2026, 10, 5], [2026, 11, 5]],
-    ['30D', [2026, 10, 5], [2026, 11, 4]], [' 30 d ', [2026, 10, 5], [2026, 11, 5]],
+    ['3M', [2026, 10, 5], [2027, 1, 5]],
+    ['3M', [2026, 10, 5], [2027, 1, 6]],
+    ['3M', [2026, 10, 30], [2027, 1, 28]],
+    ['3M', [2026, 10, 30], [2027, 2, 1]],
+    ['1M', [2026, 0, 31], [2026, 1, 28]],
+    ['1M', [2026, 0, 31], [2026, 2, 1]],
+    ['1Y', [2026, 10, 5], [2027, 10, 5]],
+    ['1Y', [2026, 10, 5], [2027, 10, 6]],
+    ['1Y', [2027, 1, 28], [2028, 1, 29]],
+    ['1y', [2027, 1, 28], [2028, 1, 29]],
+    ['2W', [2026, 10, 5], [2026, 10, 19]],
+    ['2W', [2026, 10, 5], [2026, 10, 20]],
+    [30, [2026, 10, 5], [2026, 11, 4]],
+    [30, [2026, 10, 5], [2026, 11, 5]],
+    ['30', [2026, 10, 5], [2026, 11, 4]],
+    ['30', [2026, 10, 5], [2026, 11, 5]],
+    ['30D', [2026, 10, 5], [2026, 11, 4]],
+    [' 30 d ', [2026, 10, 5], [2026, 11, 5]],
   ]), [true, false, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, false]);
-  const rejected = await page.evaluate(() => ['abc', '3X', '', '0M', '-1M', 0, -1, 1.5, '1.5M', {}].map(maxRange => {
+  const rejected = await page.evaluate(() => ['abc', '3X', '', '0M', '-1M', 0, -1, 1.5, '1.5M', {}].map((maxRange) => {
     try { Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', maxRange }).destroy(); return false; } catch (error) { return error instanceof RangeError; }
   }));
   assert.ok(rejected.every(Boolean), rejected.join());
@@ -562,7 +561,7 @@ test('an end date beyond a unit based maxRange is rejected with a period message
   await day(11, 5).click(); await day(2, 6).click();
   assert.equal((await state()).complete, false);
   assert.equal(await status.textContent(), 'You can select up to 3 month(s).');
-  assert.equal(await status.evaluate(el => el.classList.contains('ddtp-range-error')), true);
+  assert.equal(await status.evaluate((el) => el.classList.contains('ddtp-range-error')), true);
   await day(2, 5).click();
   assert.equal((await state()).complete, true); assert.equal((await state()).days, 93);
   await create({ maxRange: '2W', autoClose: false, confirmButton: true }, { rangeMaxPeriod: '최대 {period}', periodWeeks: '{n}주' });
@@ -617,14 +616,13 @@ test('period select sits inside the input box as one control and the input is re
   const layout = await page.evaluate(() => {
     const input = document.querySelector('#input'), field = input.parentElement, select = input.nextElementSibling;
     const i = input.getBoundingClientRect(), s = select.getBoundingClientRect();
-    return { tag: field.tagName, className: field.className, order: [input.id, select.className],
-      inside: s.left >= i.left && s.right <= i.right && s.top >= i.top && s.bottom <= i.bottom, selectWidth: s.width, padding: parseFloat(getComputedStyle(input).paddingRight) };
+    return { tag: field.tagName, className: field.className, order: [input.id, select.className], inside: s.left >= i.left && s.right <= i.right && s.top >= i.top && s.bottom <= i.bottom, selectWidth: s.width, padding: parseFloat(getComputedStyle(input).paddingRight) };
   });
   assert.equal(layout.tag, 'DDTP-PERIOD-FIELD'); // span · div 가 아닌 사용자 정의 태그라 호스트의 일반 태그 CSS 에 걸리지 않는다.
   assert.match(layout.className, /ddtp-period-field/);
   assert.deepEqual(layout.order, ['input', 'ddtp-period-select']);
   assert.equal(layout.inside, true);
-  assert.ok(layout.padding >= layout.selectWidth + 10, 'input text must not run under the select: ' + JSON.stringify(layout));
+  assert.ok(layout.padding >= layout.selectWidth + 10, `input text must not run under the select: ${JSON.stringify(layout)}`);
   // 입력창을 누르면 여전히 달력이 열리고, 셀렉트박스에서 고르면 기간이 입력창에 채워진다.
   await page.locator('#input').click({ position: { x: 20, y: 5 } });
   assert.equal(await page.locator('.daracl-datetime-wrapper.show').count(), 1);
@@ -650,7 +648,7 @@ test('period select sits inside the input box as one control and the input is re
 test('presets that exceed maxRange are hidden and the whole select disappears when none fit', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
   const base = await page.evaluate(() => getComputedStyle(document.querySelector('#input')).paddingRight); // 감싸기 전 원래 여백
-  const shown = () => page.locator('#input + select option').evaluateAll(options => options.filter(option => !option.hidden).map(option => option.value));
+  const shown = () => page.locator('#input + select option').evaluateAll((options) => options.filter((option) => !option.hidden).map((option) => option.value));
   await createLayer({ maxRange: '6M' });
   assert.deepEqual(await shown(), ['', '1w', '1m', '3m', '6m']); // 1년은 보이지 않는다.
   await createLayer({ maxRange: '3M' });
@@ -662,10 +660,10 @@ test('presets that exceed maxRange are hidden and the whole select disappears wh
   // 숫자는 일 수다. 8일이면 1주(10/29 ~ 11/5, 8일)만 들어간다.
   await createLayer({ maxRange: 8 });
   assert.deepEqual(await shown(), ['', '1w']);
-  assert.equal(await page.locator('#input + select').evaluate(el => el.hidden), false);
+  assert.equal(await page.locator('#input + select').evaluate((el) => el.hidden), false);
   // 6일이면 고를 수 있는 항목이 없으므로 셀렉트박스 자체를 숨기고, 입력창 여백도 원래대로 둔다.
   await createLayer({ maxRange: 6 });
-  assert.equal(await page.locator('#input + select').evaluate(el => el.hidden), true);
+  assert.equal(await page.locator('#input + select').evaluate((el) => el.hidden), true);
   assert.equal(await page.locator('#input + select').isVisible(), false);
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#input')).paddingRight), base);
   // 숨겨진 항목은 선택할 수 없다: 달력에서 직접 고른 기간이 프리셋과 같아도 선택 표시는 보이는 항목에만 생긴다.
@@ -675,7 +673,7 @@ test('presets that exceed maxRange are hidden and the whole select disappears wh
 });
 
 const createLayerRange = (startDate, endDate, options = {}) => createLayer({ startDate, endDate, ...options });
-const rangeOf = () => page.evaluate(() => { const s = picker.getRangeState(), f = d => d && Daracl.dateTimePicker.format(d, 'YYYY-MM-DD'); return { start: f(s.startDate), end: f(s.endDate), committed: s.committed, complete: s.complete }; });
+const rangeOf = () => page.evaluate(() => { const s = picker.getRangeState(), f = (d) => d && Daracl.dateTimePicker.format(d, 'YYYY-MM-DD'); return { start: f(s.startDate), end: f(s.endDate), committed: s.committed, complete: s.complete }; });
 
 test('period select counts back from the selected end date and keeps that end date', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
@@ -711,8 +709,8 @@ test('period select counts back from the selected end date and keeps that end da
 
 test('period options are enabled, disabled or hidden according to the selected end date', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
-  const disabledOf = () => page.locator('#input + select option').evaluateAll(options => options.filter(option => option.disabled).map(option => option.value));
-  const shown = () => page.locator('#input + select option').evaluateAll(options => options.filter(option => !option.hidden).map(option => option.value));
+  const disabledOf = () => page.locator('#input + select option').evaluateAll((options) => options.filter((option) => option.disabled).map((option) => option.value));
+  const shown = () => page.locator('#input + select option').evaluateAll((options) => options.filter((option) => !option.hidden).map((option) => option.value));
   // minDate 와의 관계가 종료일에 따라 달라진다.
   await createLayerRange('2026-10-01', '2026-10-20', { minDate: '2026-06-01' });
   assert.deepEqual(await disabledOf(), ['6m', '1y']);
@@ -841,7 +839,7 @@ test('clicking the period select keeps an open calendar open and choosing an ite
   await createLayer();
   await page.locator('#input').click();
   await page.locator('#input + select').click();
-  await page.locator('#other').evaluate(el => el.click());
+  await page.locator('#other').evaluate((el) => el.click());
   assert.equal(await page.locator('.daracl-datetime-wrapper.show').count(), 0);
   // autoClose: false 이면 고른 뒤에도 열려 있다.
   await createLayer({ autoClose: false });
@@ -857,8 +855,7 @@ test('with only a start date selected, the period select treats that start date 
   const make = () => page.evaluate(() => {
     window.log = [];
     window.picker?.destroy();
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', numberOfMonths: 2, responsive: false, format: 'YYYY-MM-DD', initialDate: '2026-11-05', autoClose: false, confirmButton: true,
-      onRangeStart: date => log.push('start' + date.getDate()), onRangeChange: range => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', numberOfMonths: 2, responsive: false, format: 'YYYY-MM-DD', initialDate: '2026-11-05', autoClose: false, confirmButton: true, onRangeStart: (date) => log.push(`start${date.getDate()}`), onRangeChange: (range) => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
   });
   const select = page.locator('#calendar select');
   await make();
@@ -871,7 +868,7 @@ test('with only a start date selected, the period select treats that start date 
     await select.selectOption(key);
     const range = await state();
     assert.equal(range.complete, true, key);
-    assert.match(range.startDate, new RegExp('^' + start), key); assert.match(range.endDate, new RegExp('^' + end), key); // 고른 날짜(11/12)가 종료일이 되고 시작일은 그 앞이다.
+    assert.match(range.startDate, new RegExp(`^${start}`), key); assert.match(range.endDate, new RegExp(`^${end}`), key); // 고른 날짜(11/12)가 종료일이 되고 시작일은 그 앞이다.
     assert.equal(await select.inputValue(), key);
   }
   // 이벤트: onRangeStart 는 날짜를 고른 순간에만 호출되고, 프리셋은 변경 · 완료 이벤트만 호출한다.
@@ -893,12 +890,12 @@ test('with only a start date selected, the period select treats that start date 
 
 test('with only a start date, option availability and the visible months follow that date', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
-  const make = (extra = {}) => page.evaluate(extra => {
+  const make = (extra = {}) => page.evaluate((extra) => {
     window.picker?.destroy();
     window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', numberOfMonths: 2, responsive: false, format: 'YYYY-MM-DD', initialDate: '2026-11-05', ...extra });
   }, extra);
-  const disabledOf = () => page.locator('#calendar select option').evaluateAll(options => options.filter(option => option.disabled).map(option => option.value));
-  const shown = () => page.locator('#calendar select option').evaluateAll(options => options.filter(option => !option.hidden).map(option => option.value));
+  const disabledOf = () => page.locator('#calendar select option').evaluateAll((options) => options.filter((option) => option.disabled).map((option) => option.value));
+  const shown = () => page.locator('#calendar select option').evaluateAll((options) => options.filter((option) => !option.hidden).map((option) => option.value));
   // minDate: 시작일을 누를 때마다 그 날짜를 종료일로 삼아 항목 상태를 다시 계산한다.
   await make({ minDate: '2026-06-01' });
   assert.deepEqual(await disabledOf(), ['6m', '1y']); // 오늘(11/5) 기준: 5/5 가 minDate 보다 이르다.
@@ -931,16 +928,15 @@ test('with only a start date, option availability and the visible months follow 
 test('Today in range mode only moves the calendar to the current month and never selects anything', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
   const captions = () => page.locator('#calendar .ddtp-range-months caption').allTextContents();
-  const make = extra => page.evaluate(extra => {
+  const make = (extra) => page.evaluate((extra) => {
     window.log = [];
     window.picker?.destroy();
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', numberOfMonths: 2, responsive: false, format: 'YYYY-MM-DD', enableTodayBtn: true, ...extra,
-      onSelect: () => { log.push('select'); }, onRangeStart: () => log.push('start'), onRangeChange: () => log.push('change'), onRangeComplete: () => log.push('complete'), onRangeConfirm: () => log.push('confirm') });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', numberOfMonths: 2, responsive: false, format: 'YYYY-MM-DD', enableTodayBtn: true, ...extra, onSelect: () => { log.push('select'); }, onRangeStart: () => log.push('start'), onRangeChange: () => log.push('change'), onRangeComplete: () => log.push('complete'), onRangeConfirm: () => log.push('confirm') });
   }, extra);
   const today = page.locator('#calendar button.ddtp-today');
   const unchanged = async (start, end) => {
     const range = await state();
-    assert.match(range.startDate, new RegExp('^' + start)); assert.match(range.endDate, new RegExp('^' + end)); assert.equal(range.complete, true);
+    assert.match(range.startDate, new RegExp(`^${start}`)); assert.match(range.endDate, new RegExp(`^${end}`)); assert.equal(range.complete, true);
     assert.deepEqual(await page.evaluate(() => log), []); // 어떤 선택 / 기간 이벤트도 호출되지 않는다.
   };
   // 다른 달을 보다가 "오늘"을 누르면 오늘의 달이 첫 패널로 돌아오고, 완료된 기간은 그대로다.
@@ -998,18 +994,18 @@ test('the Today button is hidden whenever today cannot be selected', async () =>
     return page.locator('#calendar button.ddtp-today').isVisible();
   };
   for (const selectionMode of ['single', 'range']) {
-    assert.equal(await visible(selectionMode), true, selectionMode + ' default');
-    assert.equal(await visible(selectionMode, { minDate: '2026-11-06' }), false, selectionMode + ' minDate after today');
-    assert.equal(await visible(selectionMode, { minDate: '2026-11-05' }), true, selectionMode + ' minDate is today');
-    assert.equal(await visible(selectionMode, { maxDate: '2026-11-04' }), false, selectionMode + ' maxDate before today');
-    assert.equal(await visible(selectionMode, { maxDate: '2026-11-05' }), true, selectionMode + ' maxDate is today');
+    assert.equal(await visible(selectionMode), true, `${selectionMode} default`);
+    assert.equal(await visible(selectionMode, { minDate: '2026-11-06' }), false, `${selectionMode} minDate after today`);
+    assert.equal(await visible(selectionMode, { minDate: '2026-11-05' }), true, `${selectionMode} minDate is today`);
+    assert.equal(await visible(selectionMode, { maxDate: '2026-11-04' }), false, `${selectionMode} maxDate before today`);
+    assert.equal(await visible(selectionMode, { maxDate: '2026-11-05' }), true, `${selectionMode} maxDate is today`);
   }
   // 비활성 날짜 / 요일은 기간 선택 전용 옵션이다.
   assert.equal(await visible('range', { disabledDates: ['2026-11-05'] }), false);
   assert.equal(await visible('range', { disabledDates: ['2026-11-06'] }), true);
   assert.equal(await visible('range', { disabledWeekdays: [4] }), false); // 목요일
   assert.equal(await visible('range', { disabledWeekdays: [0, 6] }), true);
-  // 버튼을 쓰지 않으면(enableTodayBtn 기본값) 원래부터 없다. 
+  // 버튼을 쓰지 않으면(enableTodayBtn 기본값) 원래부터 없다.
   await page.evaluate(() => { window.picker?.destroy(); window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range' }); });
   assert.equal(await page.locator('#calendar button.ddtp-today').count(), 0);
   assert.equal(await visible('range'), true);
@@ -1026,11 +1022,10 @@ test('the Today button is hidden whenever today cannot be selected', async () =>
 });
 
 test('pressing the start date of a complete range keeps the end and re-selects only the start', async () => {
-  const make = extra => page.evaluate(extra => {
+  const make = (extra) => page.evaluate((extra) => {
     window.log = [];
     window.picker?.destroy();
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', autoClose: false, confirmButton: true, ...extra,
-      onRangeStart: date => log.push('start' + date.getDate()), onRangeChange: range => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', autoClose: false, confirmButton: true, ...extra, onRangeStart: (date) => log.push(`start${date.getDate()}`), onRangeChange: (range) => log.push(range.complete ? 'change-complete' : 'change-partial'), onRangeComplete: () => log.push('complete') });
   }, extra);
   const status = page.locator('.ddtp-range-status');
   for (const resetRangeOnStart of [true, false]) {
@@ -1044,7 +1039,7 @@ test('pressing the start date of a complete range keeps the end and re-selects o
     assert.deepEqual(await page.evaluate(() => log), ['change-partial']); // onRangeStart 는 날짜를 고른 순간에만 호출된다.
     assert.equal(await status.textContent(), 'Select start date');
     assert.equal(await page.locator('.ddtp-range-confirm').isDisabled(), true); // 완료되기 전에는 확정할 수 없다.
-    assert.equal(await page.locator('#calendar').evaluate(el => el.classList.contains('ddtp-range-pending')), true); // 대기 표시는 래퍼에 붙는다.
+    assert.equal(await page.locator('#calendar').evaluate((el) => el.classList.contains('ddtp-range-pending')), true); // 대기 표시는 래퍼에 붙는다.
     assert.equal(await day(11, 12).getAttribute('aria-selected'), 'true');
     // 종료일은 그대로 두고 새 시작일(11/3)을 고른다.
     await day(11, 3).click();
@@ -1056,7 +1051,7 @@ test('pressing the start date of a complete range keeps the end and re-selects o
 });
 
 test('while the start date is being re-selected the range preview, reverse selection and rules still work', async () => {
-  const make = extra => page.evaluate(extra => {
+  const make = (extra) => page.evaluate((extra) => {
     window.picker?.destroy();
     window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', autoClose: false, confirmButton: true, ...extra });
   }, extra);
@@ -1065,7 +1060,7 @@ test('while the start date is being re-selected the range preview, reverse selec
   await make({});
   await day(11, 6).click(); await day(11, 12).click(); await day(11, 6).click();
   await day(11, 9).hover();
-  assert.deepEqual(await page.locator('#calendar .ddtp-range-preview').evaluateAll(cells => cells.map(cell => cell.getAttribute('data-day'))).then(list => [...new Set(list)].sort()), ['11,10', '11,11', '11,12', '11,9']);
+  assert.deepEqual(await page.locator('#calendar .ddtp-range-preview').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('data-day'))).then((list) => [...new Set(list)].sort()), ['11,10', '11,11', '11,12', '11,9']);
   // 종료일보다 늦은 날을 고르면 allowReverse(기본 true)에 따라 두 날짜를 바꾼다.
   await day(11, 15).click();
   assert.match((await state()).startDate, /^2026-11-12/); assert.match((await state()).endDate, /^2026-11-15/); assert.equal((await state()).complete, true);
@@ -1106,7 +1101,7 @@ test('re-selecting the start date works with keyboard, double clicks, Escape and
   await day(11, 6).focus();
   await page.keyboard.press('Enter');
   assert.equal((await state()).startDate, null);
-  await day(11, 6).evaluate(cell => cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })));
+  await day(11, 6).evaluate((cell) => cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })));
   assert.equal((await state()).startDate, null);
   await day(11, 3).focus();
   await page.keyboard.press('Enter');
@@ -1119,7 +1114,7 @@ test('re-selecting the start date works with keyboard, double clicks, Escape and
   // 레이어: 시작일 재선택 중 ESC 로 닫으면 마지막 확정값으로 돌아간다.
   await page.evaluate(() => { window.picker.destroy(); window.layer = Daracl.dateTimePicker.create('#input', { selectionMode: 'range', format: 'YYYY-MM-DD', startDate: '2026-11-06', endDate: '2026-11-12', autoClose: false, confirmButton: true }); });
   await page.locator('#input').click();
-  const cell = date => page.locator('.daracl-datetime-wrapper.show .ddtp-day[data-day="11,' + date + '"]:not(.old):not(.new)').first();
+  const cell = (date) => page.locator(`.daracl-datetime-wrapper.show .ddtp-day[data-day="11,${date}"]:not(.old):not(.new)`).first();
   await cell(6).click();
   assert.equal(await page.evaluate(() => layer.getRangeState().startDate), null);
   await page.keyboard.press('Escape');
@@ -1148,7 +1143,7 @@ test('onChange receives one object and is called only when the confirmed value d
   // 단일 선택(레이어): 값이 입력창에 들어간 뒤 { value, startDate, endDate, days } 로 호출된다. startDate 와 endDate 는 같은 값이고 days 는 1.
   await page.evaluate(() => {
     window.log = [];
-    window.picker = Daracl.dateTimePicker.create('#input', { initialDate: '2026-11-05', onChange: change => log.push({ keys: Object.keys(change), value: change.value, start: Daracl.dateTimePicker.format(change.startDate), end: Daracl.dateTimePicker.format(change.endDate), same: change.startDate.getTime() === change.endDate.getTime() && change.startDate !== change.endDate, days: change.days, input: document.querySelector('#input').value }) });
+    window.picker = Daracl.dateTimePicker.create('#input', { initialDate: '2026-11-05', onChange: (change) => log.push({ keys: Object.keys(change), value: change.value, start: Daracl.dateTimePicker.format(change.startDate), end: Daracl.dateTimePicker.format(change.endDate), same: change.startDate.getTime() === change.endDate.getTime() && change.startDate !== change.endDate, days: change.days, input: document.querySelector('#input').value }) });
   });
   await page.locator('#input').click();
   await page.locator('.layer.show [data-day="11,12"] span').click(); // 11/5 → 11/12: 호출
@@ -1167,7 +1162,7 @@ test('onChange receives one object and is called only when the confirmed value d
   // onSelect 가 거부하면 호출하지 않는다. 처음 표시한 값(초기값)과 같은 날짜를 고르는 것도 호출하지 않는다.
   await page.evaluate(() => {
     window.veto = true;
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', onSelect: () => !veto, onChange: change => log.push(change.value) });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', onSelect: () => !veto, onChange: (change) => log.push(change.value) });
   });
   await page.locator('#calendar [data-day="11,12"] span').click();
   assert.deepEqual(await calls(), []);
@@ -1177,26 +1172,24 @@ test('onChange receives one object and is called only when the confirmed value d
   await page.locator('#calendar [data-day="11,6"] span').click();
   assert.deepEqual(await calls(), ['2026-11-06']);
   // datetime: 시간 확인 버튼으로 값이 달라지면 호출한다.
-  await page.evaluate(() => { picker.destroy(); window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, mode: 'datetime', format: 'YYYY-MM-DD HH:mm', initialDate: '2026-11-05 10:00', onChange: change => log.push(change.value + '|' + change.days) }); });
+  await page.evaluate(() => { picker.destroy(); window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, mode: 'datetime', format: 'YYYY-MM-DD HH:mm', initialDate: '2026-11-05 10:00', onChange: (change) => log.push(`${change.value}|${change.days}`) }); });
   await page.locator('#calendar .ddtp-hour').fill('15');
   await page.locator('#calendar .time-select').click();
   assert.deepEqual(await calls(), ['2026-11-05 15:00|1']);
   await page.locator('#calendar .time-select').click(); // 같은 시간: 호출하지 않는다
   assert.deepEqual(await calls(), []);
   // 콜백에서 날짜를 바꿔도 내부 상태에는 영향이 없다.
-  await page.evaluate(() => { picker.destroy(); window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', onChange: change => { change.startDate.setFullYear(1999); change.endDate.setFullYear(1999); } }); });
+  await page.evaluate(() => { picker.destroy(); window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, initialDate: '2026-11-05', onChange: (change) => { change.startDate.setFullYear(1999); change.endDate.setFullYear(1999); } }); });
   await page.locator('#calendar [data-day="11,9"] span').click();
   assert.equal(await page.evaluate(() => picker.getDateValue()), '2026-11-09');
   await page.evaluate(() => picker.destroy());
 });
 
 test('onChange for a range is called when the range is confirmed with value, startDate, endDate and days', async () => {
-  const make = extra => page.evaluate(extra => {
+  const make = (extra) => page.evaluate((extra) => {
     window.log = [];
     window.picker?.destroy();
-    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', format: 'YYYY-MM-DD', ...extra,
-      onRangeConfirm: () => log.push('confirm'),
-      onChange: change => log.push({ keys: Object.keys(change), value: change.value, start: change.startDate && Daracl.dateTimePicker.format(change.startDate), end: change.endDate && Daracl.dateTimePicker.format(change.endDate), days: change.days }) });
+    window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05', format: 'YYYY-MM-DD', ...extra, onRangeConfirm: () => log.push('confirm'), onChange: (change) => log.push({ keys: Object.keys(change), value: change.value, start: change.startDate && Daracl.dateTimePicker.format(change.startDate), end: change.endDate && Daracl.dateTimePicker.format(change.endDate), days: change.days }) });
   }, extra);
   const calls = () => page.evaluate(() => log.splice(0));
   // 자동 확정(confirmButton: false): 시작일은 호출하지 않고, 종료일로 기간이 확정되면 onRangeConfirm 다음에 호출한다.
@@ -1239,11 +1232,11 @@ test('onChange for a range is called when the range is confirmed with value, sta
   await page.locator('#calendar select').selectOption('1w');
   assert.deepEqual((await calls()).slice(1), [{ keys: ['value', 'startDate', 'endDate', 'days'], value: '2026-10-29 ~ 2026-11-05', start: '2026-10-29', end: '2026-11-05', days: 8 }]);
   await page.locator('#calendar select').selectOption('1w'); // 같은 프리셋을 다시 고르면 호출하지 않는다.
-  assert.deepEqual((await calls()).filter(item => typeof item === 'object'), []);
+  assert.deepEqual((await calls()).filter((item) => typeof item === 'object'), []);
   // 레이어 + 자동 확정: 입력창에 값이 들어간 뒤 호출한다.
   await page.evaluate(() => {
     window.picker.destroy(); window.log = [];
-    window.picker = Daracl.dateTimePicker.create('#input', { selectionMode: 'range', initialDate: '2026-11-05', format: 'YYYY-MM-DD', onChange: change => log.push({ value: change.value, input: document.querySelector('#input').value, days: change.days }) });
+    window.picker = Daracl.dateTimePicker.create('#input', { selectionMode: 'range', initialDate: '2026-11-05', format: 'YYYY-MM-DD', onChange: (change) => log.push({ value: change.value, input: document.querySelector('#input').value, days: change.days }) });
   });
   await page.locator('#input').click();
   await page.locator('.daracl-datetime-wrapper.show .ddtp-day[data-day="11,3"]:not(.old):not(.new)').first().click();
@@ -1256,8 +1249,7 @@ test('setPeriod fills and commits a period counted back from the end date withou
   await page.evaluate(() => { window.log = []; });
   await page.evaluate(() => {
     window.picker?.destroy();
-    window.picker = Daracl.dateTimePicker.create('#input', { selectionMode: 'range', format: 'YYYY-MM-DD',
-      onSelect: () => { log.push('select'); }, onRangeConfirm: () => { log.push('confirm'); }, onChange: change => { log.push('change:' + change.value); } });
+    window.picker = Daracl.dateTimePicker.create('#input', { selectionMode: 'range', format: 'YYYY-MM-DD', onSelect: () => { log.push('select'); }, onRangeConfirm: () => { log.push('confirm'); }, onChange: (change) => { log.push(`change:${change.value}`); } });
   });
   // 아무것도 선택하지 않았으면 오늘이 종료일이다.
   assert.equal(await page.evaluate(() => picker.setPeriod('1w')), true);
@@ -1272,7 +1264,7 @@ test('setPeriod fills and commits a period counted back from the end date withou
   assert.deepEqual(await rangeOf(), { start: '2026-10-26', end: '2026-11-05', committed: true, complete: true });
   assert.equal(await page.locator('#input + select').inputValue(), ''); // 목록과 일치하는 항목이 없으면 안내 문구
   // 올바르지 않은 값은 false 이고 선택은 그대로다.
-  for (const bad of ['', 'abc', '3x', '0m', '-1m', 7, null, undefined]) assert.equal(await page.evaluate(value => picker.setPeriod(value), bad), false, String(bad));
+  for (const bad of ['', 'abc', '3x', '0m', '-1m', 7, null, undefined]) assert.equal(await page.evaluate((value) => picker.setPeriod(value), bad), false, String(bad));
   assert.deepEqual(await rangeOf(), { start: '2026-10-26', end: '2026-11-05', committed: true, complete: true });
   // 사용자가 셀렉트박스에서 고르는 경우는 onSelect 를 호출한다.
   await page.locator('#input + select').selectOption('3m');
@@ -1301,7 +1293,7 @@ test('setPeriod fills and commits a period counted back from the end date withou
 
 test('periodOptions customises the period select items, labels and validation', async () => {
   await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
-  const items = () => page.locator('#input + select option').evaluateAll(options => options.map(option => [option.value, option.textContent, option.hidden]));
+  const items = () => page.locator('#input + select option').evaluateAll((options) => options.map((option) => [option.value, option.textContent, option.hidden]));
   await createLayer({ periodOptions: [{ value: '1w', label: '1주' }, { value: '1m', label: '1달' }, { value: '10d', label: '열흘' }, { value: '2w' }, { value: '5d' }] });
   // 첫 항목은 안내 문구다. label 을 생략하면 단위 메시지(2w → 2 week(s)), 일 단위는 value 를 쓴다.
   assert.deepEqual((await items()).slice(1), [['1w', '1주', false], ['1m', '1달', false], ['10d', '열흘', false], ['2w', '2 week(s)', false], ['5d', '5d', false]]);
@@ -1310,7 +1302,7 @@ test('periodOptions customises the period select items, labels and validation', 
   assert.equal(await page.locator('#input + select').inputValue(), '10d');
   // 기본 문구(메시지 키)를 쓰는 항목은 label 을 생략할 수 있다.
   await createLayer({ periodOptions: [{ value: '3m' }, { value: '1y' }] });
-  assert.deepEqual((await items()).slice(1).map(item => item[0]), ['3m', '1y']);
+  assert.deepEqual((await items()).slice(1).map((item) => item[0]), ['3m', '1y']);
   assert.equal((await items())[1][1], ENGLISH.period3m);
   // maxRange 를 넘는 항목은 숨긴다.
   await createLayer({ maxRange: '1M', periodOptions: [{ value: '1w', label: '1주' }, { value: '3m', label: '3달' }] });
@@ -1324,7 +1316,7 @@ test('periodOptions customises the period select items, labels and validation', 
   assert.equal(await page.locator('#input + select b').count(), 0);
   assert.equal((await items())[1][1], '<b>x</b>');
   // 올바르지 않거나 중복된 value 는 RangeError.
-  const rejected = await page.evaluate(() => [[{ value: 'abc' }], [{ value: 7 }], [{ value: '1w' }, { value: '1W' }], [{ value: '7d' }, { value: '1w' }, { value: '7' }], 'x', [null]].map(periodOptions => {
+  const rejected = await page.evaluate(() => [[{ value: 'abc' }], [{ value: 7 }], [{ value: '1w' }, { value: '1W' }], [{ value: '7d' }, { value: '1w' }, { value: '7' }], 'x', [null]].map((periodOptions) => {
     try { Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', periodOptions }).destroy(); return false; } catch (error) { return error instanceof RangeError; }
   }));
   assert.deepEqual(rejected, [true, true, true, true, true, true]);

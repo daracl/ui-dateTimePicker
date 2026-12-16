@@ -3,9 +3,9 @@
 
 @mixin days {
   .ddtp-days {
-    letter-spacing: 0px;
+    letter-spacing: 0;
     border-collapse: separate;
-    border-spacing: 0px;
+    border-spacing: 0;
     margin: 2px 10px;
     width: inherit;
     background-color: themes.themed(body-bg);
@@ -28,7 +28,7 @@
       padding: 7px;
       cursor: pointer;
       line-height: initial;
-      border-width: 0px !important;
+      border-width: 0 !important;
       background: themes.themed(body-bg);
 
       &.ddtp-event::after {

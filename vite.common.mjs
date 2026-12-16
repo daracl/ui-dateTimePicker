@@ -1,5 +1,5 @@
-import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = path.dirname(fileURLToPath(import.meta.url));
@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export const MODULE_NAME = 'daracl.datetimepicker';
 export const topBanner = `/*! ${pkg.name} v${pkg.version} | Copyright 2023-${new Date().getUTCFullYear()} darainfo | ${pkg.license} */`;
 export const createAssetFileNames = (minified) => (asset) =>
-  asset.names.some(name => name.endsWith('.css'))
+  asset.names.some((name) => name.endsWith('.css'))
     ? `${MODULE_NAME}${minified ? '.min' : ''}.[ext]`
     : 'assets/[name].[ext]';
 

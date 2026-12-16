@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '24'
+          # packageManager(pnpm) 로 자동 캐시가 켜지면 pnpm 이 없는 이 job 에서 실패하므로 끈다
+          package-manager-cache: false
       - name: Compare package versions with the previous commit
         id: version
         shell: bash
@@ -72,12 +74,20 @@ jobs:
           # registry-url 을 지정하지 않는다. 지정하면 setup-node 가 .npmrc 에 _authToken=${NODE_AUTH_TOKEN} 줄을 만들어
           # 토큰이 없는 OIDC(Trusted Publishing) 인증을 막고 E404 / ENEEDAUTH 로 실패할 수 있다.
           node-version: '24'
+          # setup-node 는 packageManager(pnpm) 를 보고 캐시를 켜는데 그 시점에는 pnpm 이 없어 실패하므로 끈다.
+          # pnpm store 캐시는 아래 pnpm/action-setup 의 cache 로 한다.
+          package-manager-cache: false
+      # Node 다음에 pnpm 을 설치한다. 버전은 package.json 의 packageManager 를 따른다.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
       - name: Set up npm
-        # Trusted Publishing(OIDC)은 npm 11.5.1 이상이 필요하다.
+        # npm 은 배포에만 쓴다. Trusted Publishing(OIDC)은 npm 11.5.1 이상이 필요하다.
         run: |
           npm install --global npm@11
           node --version
           npm --version
+          pnpm --version
           node -e "const [a,b,c]=process.argv[1].split('.').map(Number);if(a<11||(a===11&&(b<5||(b===5&&c<1))))throw new Error('npm '+process.argv[1]+' is older than 11.5.1 (required for OIDC)')" "$(npm --version)"
       - name: Verify no npm token is configured
         # OIDC 는 토큰이 없어야 동작한다. 남아 있는 토큰 설정이 있으면 원인 파악을 위해 실패시킨다.
@@ -93,13 +103,15 @@ jobs:
             exit 1
           fi
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
       - name: Install Playwright browser
         # tests/browser.test.mjs 와 tests/range.test.mjs 가 크로미움을 사용한다.
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Test and build
-        # npm test: 전체 빌드 -> node --test -> test:types -> test:package
-        run: npm test
+        # pnpm test: 전체 빌드 -> node --test -> test:types -> test:package
+        run: pnpm test
       - name: Publish with Trusted Publishing
         # OIDC 로 인증하므로 NODE_AUTH_TOKEN 이 필요 없다. prepack 의 중복 빌드는 생략한다.
         run: npm publish --access public --ignore-scripts

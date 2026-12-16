@@ -1,5 +1,5 @@
-import { createRangeExamples } from './range-examples.js';
 import { DateTimePicker as Picker } from '../src/index.ts';
+import { createRangeExamples } from './range-examples.js';
 import '@daracl/ui-style/theme-vars.css';
 import './playground.css';
 
@@ -19,7 +19,13 @@ themeButton.addEventListener('click', () => {
 
 const months = Array.from({ length: 12 }, (_, index) => `${index + 1}월`);
 Picker.setMessage({
-  year: '년', month: '월', day: '일', am: '오전', pm: '오후', today: '오늘', ok: '선택',
+  year: '년',
+  month: '월',
+  day: '일',
+  am: '오전',
+  pm: '오후',
+  today: '오늘',
+  ok: '선택',
   months: { full: months, abbr: months },
   weeks: { full: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'], abbr: ['일', '월', '화', '수', '목', '금', '토'] },
 });
@@ -56,7 +62,7 @@ let instances = [];
 let generation = 0;
 function initialize() {
   const currentGeneration = ++generation;
-  instances.forEach(instance => instance.destroy());
+  instances.forEach((instance) => instance.destroy());
   instances = [];
   const now = new Date();
   const options = {
@@ -78,9 +84,13 @@ function initialize() {
   modes.forEach(([id, mode, format, label]) => {
     let firstDraw = true;
     const instance = Picker.create(`#${id}`, {
-      ...options, mode, format, initialDate: now,
-      inline: id === 'date', isPositionFixed: id === 'datetimeText1',
-      onSelect: value => {
+      ...options,
+      mode,
+      format,
+      initialDate: now,
+      inline: id === 'date',
+      isPositionFixed: id === 'datetimeText1',
+      onSelect: (value) => {
         document.querySelector('#lastPick').textContent = `${label} · ${value}`;
         if (id === 'date') document.querySelector('#selectedDate').textContent = value;
         recordEvent('select', label, value);
@@ -98,7 +108,7 @@ function initialize() {
           return false;
         }
       },
-      afterChangeDatepicker: value => {
+      afterChangeDatepicker: (value) => {
         if (firstDraw) { firstDraw = false; return; }
         recordEvent('render', label, value);
       },
@@ -111,7 +121,7 @@ function initialize() {
   document.querySelector('#lastPick').textContent = '날짜를 선택하면 여기에 표시됩니다.';
   document.querySelector('#configCode').textContent = `DateTimePicker.create('#date', {\n  inline: true,\n  mode: 'datetime',\n  weekStartDay: ${options.weekStartDay},\n  isRTL: ${options.isRTL},\n  autoClose: ${options.autoClose},\n  enableTodayBtn: ${options.enableTodayBtn}\n});`;
 }
-document.querySelectorAll('.setting input').forEach(input => input.addEventListener('change', () => {
+document.querySelectorAll('.setting input').forEach((input) => input.addEventListener('change', () => {
   initialize();
   recordEvent('options', '설정 변경', input.closest('label').querySelector('strong').textContent);
 }));
@@ -124,4 +134,4 @@ document.querySelector('#reset').addEventListener('click', () => {
   clearEvents();
 });
 initialize();
-if (import.meta.hot) import.meta.hot.dispose(() => instances.forEach(instance => instance.destroy()));
+if (import.meta.hot) import.meta.hot.dispose(() => instances.forEach((instance) => instance.destroy()));

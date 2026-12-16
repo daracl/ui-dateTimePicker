@@ -1,4 +1,4 @@
-import { DateViewMode } from "../constants";
+import type { DateViewMode } from '../constants';
 
 export interface OptionCallback {
   (...params: any[]): any;

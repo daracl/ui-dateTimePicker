@@ -1,14 +1,15 @@
-import Lanauage, { Language } from "../Lanauage";
-import { MAX_CHAR_LENGTH, EXPRESSIONS_FORMAT } from "@/constants";
-import { leftPad } from "@daracl/core";
+import type { Language } from '../Lanauage';
+import { leftPad } from '@daracl/core';
+import { EXPRESSIONS_FORMAT, MAX_CHAR_LENGTH } from '@/constants';
+import Lanauage from '../Lanauage';
 
-export default (date: Date, format = "YYYY-MM-DD", language: Language = Lanauage) => {
-  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return "";
-  format = format || "YYYY-MM-DD";
+export default (date: Date, format = 'YYYY-MM-DD', language: Language = Lanauage) => {
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return '';
+  format = format || 'YYYY-MM-DD';
   const len = format.length;
 
   const result = [];
-  for (let i = 0; i < len; ) {
+  for (let i = 0; i < len;) {
     const minLen = Math.min(MAX_CHAR_LENGTH, len - i);
     let j = minLen;
     for (; j > 0; j--) {
@@ -27,7 +28,7 @@ export default (date: Date, format = "YYYY-MM-DD", language: Language = Lanauage
     }
   }
 
-  return result.join("");
+  return result.join('');
 };
 
 const expressionsFunction: Record<string, (date: Date, language: Language) => string> = {
@@ -47,7 +48,7 @@ const expressionsFunction: Record<string, (date: Date, language: Language) => st
     return language.getMonthsMessage(date.getMonth());
   },
   MMMM: (date: Date, language: Language) => {
-    return language.getMonthsMessage(date.getMonth(), "full");
+    return language.getMonthsMessage(date.getMonth(), 'full');
   },
   D: (date: Date) => {
     return String(date.getDate());
@@ -65,7 +66,7 @@ const expressionsFunction: Record<string, (date: Date, language: Language) => st
     return language.getWeeksMessage(date.getDay());
   },
   dddd: (date: Date, language: Language) => {
-    return language.getWeeksMessage(date.getDay(), "full");
+    return language.getWeeksMessage(date.getDay(), 'full');
   },
   H: (date: Date) => {
     return String(date.getHours());
@@ -116,7 +117,7 @@ function getH(date: Date) {
 
 function getMeridiem(date: Date, isUpper: boolean, language: Language) {
   const hour = date.getHours();
-  let m = hour < 12 ? "am" : "pm";
+  let m = hour < 12 ? 'am' : 'pm';
 
   m = language.getMessage(m);
   m = isUpper ? m.toUpperCase() : m;

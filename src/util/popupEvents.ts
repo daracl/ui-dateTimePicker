@@ -13,7 +13,7 @@ function schedulePosition() {
   frame = window.requestAnimationFrame(() => {
     frame = undefined;
     // 모든 레이아웃 읽기를 끝낸 후 스타일을 써서 반복적인 강제 레이아웃을 줄입니다.
-    const updates = Array.from(clients, client => ({ client, apply: client.measurePosition() }));
+    const updates = Array.from(clients, (client) => ({ client, apply: client.measurePosition() }));
     for (const { client, apply } of updates) {
       if (clients.has(client)) apply?.();
     }

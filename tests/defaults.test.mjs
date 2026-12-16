@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test, before, after } from 'node:test';
-import { chromium } from 'playwright';
+import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 import { DateTimePicker as Picker } from '../dist/index.js';
 import { ENGLISH } from './english.mjs';
 
@@ -28,7 +28,7 @@ after(async () => { await browser?.close(); });
 const open = async () => {
   page = await browser.newPage({ timezoneId: 'America/New_York' });
   errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setContent('<input id="input"><div id="calendar"></div>');
   await page.addStyleTag({ path: fileURLToPath(new URL('../dist/daracl.datetimepicker.min.css', import.meta.url)) });
   await page.addScriptTag({ path: fileURLToPath(new URL('../dist/daracl.datetimepicker.min.umd.js', import.meta.url)) });
@@ -39,7 +39,7 @@ test('default UI text is Korean for single and range pickers', async () => {
   try {
     await page.clock.setFixedTime('2026-11-05T12:00:00-05:00');
     const ui = await page.evaluate(() => {
-      const text = selector => [...document.querySelectorAll(selector)].map(el => el.textContent.trim());
+      const text = (selector) => [...document.querySelectorAll(selector)].map((el) => el.textContent.trim());
       const single = Daracl.dateTimePicker.create('#calendar', { inline: true, mode: 'datetime', enableTodayBtn: true, initialDate: '2026-11-05 10:00' });
       const out = { weekdays: text('#calendar .ddtp-day-label'), month: text('#calendar .ddtp-header-month'), today: text('#calendar button.ddtp-today'), ok: text('#calendar .time-select') };
       single.destroy();
@@ -60,7 +60,7 @@ test('default UI text is Korean for single and range pickers', async () => {
       window.picker?.destroy();
       window.picker = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', minRange: 3, maxRange: '1M', periodSelect: false, initialDate: '2026-11-05' });
     });
-    const day = date => page.locator('#calendar .ddtp-day[data-day="11,' + date + '"]:not(.old):not(.new)').first();
+    const day = (date) => page.locator(`#calendar .ddtp-day[data-day="11,${date}"]:not(.old):not(.new)`).first();
     await day(5).click(); await day(6).click();
     assert.equal(await page.locator('.ddtp-range-status').textContent(), '최소 3일 이상 선택하세요.');
     assert.deepEqual(errors, []);
@@ -70,8 +70,8 @@ test('default UI text is Korean for single and range pickers', async () => {
 test('messages can still be replaced per instance and globally', async () => {
   await open();
   try {
-    const result = await page.evaluate(english => {
-      const text = selector => [...document.querySelectorAll(selector)].map(el => el.textContent.trim());
+    const result = await page.evaluate((english) => {
+      const text = (selector) => [...document.querySelectorAll(selector)].map((el) => el.textContent.trim());
       // 인스턴스 메시지는 해당 인스턴스만 바꾼다.
       const first = Daracl.dateTimePicker.create('#calendar', { inline: true, selectionMode: 'range', initialDate: '2026-11-05' }, { selectRangeStart: 'Pick a start' });
       const instance = text('.ddtp-range-status');

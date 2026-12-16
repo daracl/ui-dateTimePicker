@@ -30,7 +30,7 @@
   &.hide {
     animation: ddtp-fade-out 0.5s;
     animation-fill-mode: forwards;
-    //animation: daraToastHide 0.3s ease forwards;
+    // animation: daraToastHide 0.3s ease forwards;
   }
 
   &.embed {
@@ -70,7 +70,7 @@
           display: block;
         }
         & > .ddtp-btn {
-          left: 0px;
+          left: 0;
           right: auto;
         }
       }

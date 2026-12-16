@@ -19,7 +19,13 @@ if (!Picker) {
   Picker.setDefaultFormat({ date: 'YYYY.MM.DD', datetime: 'YYYY.MM.DD HH:mm' });
   const months = Array.from({ length: 12 }, (_, index) => `${index + 1}월`);
   Picker.setMessage({
-    year: '년', month: '월', day: '일', am: '오전', pm: '오후', today: '오늘', ok: '선택',
+    year: '년',
+    month: '월',
+    day: '일',
+    am: '오전',
+    pm: '오후',
+    today: '오늘',
+    ok: '선택',
     months: { full: months, abbr: months },
     weeks: { full: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'], abbr: ['일', '월', '화', '수', '목', '금', '토'] },
   });
@@ -37,17 +43,25 @@ if (!Picker) {
     ['fixedText', 'datetime', 'YYYY.MM.DD HH:mm', '고정 위치'],
   ];
   modes.forEach(([id, mode, format, label]) => Picker.create(`#${id}`, {
-    mode, format, initialDate: now, showMonthAfterYear: true, enableTodayBtn: true,
+    mode,
+    format,
+    initialDate: now,
+    showMonthAfterYear: true,
+    enableTodayBtn: true,
     isPositionFixed: id === 'fixedText',
-    onSelect: value => { document.querySelector('#lastPick').textContent = `${label} · ${value}`; },
+    onSelect: (value) => { document.querySelector('#lastPick').textContent = `${label} · ${value}`; },
     // onChange: 값이 확정되어 이전 값과 달라졌을 때만 호출된다.
     onChange: ({ value, startDate, endDate, days }) => showChange(label, value, startDate, endDate, days, format),
   }));
   document.querySelector('#inlineValue').textContent = Picker.format(now, 'YYYY.MM.DD HH:mm');
   Picker.create('#inlineCalendar', {
-    inline: true, mode: 'datetime', initialDate: now, format: 'YYYY.MM.DD HH:mm',
-    showMonthAfterYear: true, enableTodayBtn: true,
-    onSelect: value => {
+    inline: true,
+    mode: 'datetime',
+    initialDate: now,
+    format: 'YYYY.MM.DD HH:mm',
+    showMonthAfterYear: true,
+    enableTodayBtn: true,
+    onSelect: (value) => {
       document.querySelector('#inlineValue').textContent = value;
       document.querySelector('#lastPick').textContent = `인라인 캘린더 · ${value}`;
     },

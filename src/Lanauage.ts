@@ -1,4 +1,4 @@
-import { Message, MessageOptions } from "./types/Message";
+import type { Message, MessageOptions } from './types/Message';
 
 // 기본 언어는 한국어다. 다른 언어는 DateTimePicker.setMessage(...) 또는 생성자의 message 인자로 바꾼다.
 let localeMessage: Message = {
@@ -72,10 +72,7 @@ export class Language {
     const defined = (value: object = {}) => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
     const months = { ...base.months, ...defined(lang?.months) };
     const weeks = { ...base.weeks, ...defined(lang?.weeks) };
-    return { ...base, ...defined(lang),
-      months: { full: [...months.full], abbr: [...months.abbr] },
-      weeks: { full: [...weeks.full], abbr: [...weeks.abbr] },
-    };
+    return { ...base, ...defined(lang), months: { full: [...months.full], abbr: [...months.abbr] }, weeks: { full: [...weeks.full], abbr: [...weeks.abbr] } };
   }
 
   /**
@@ -89,26 +86,26 @@ export class Language {
     return (this.lang as any)[messageKey];
   }
 
-  public getMonthsMessage(idx: number, mode: "full" | "abbr" = "abbr") {
-    return (this.lang.months as any)[mode][idx] || "";
+  public getMonthsMessage(idx: number, mode: 'full' | 'abbr' = 'abbr') {
+    return (this.lang.months as any)[mode][idx] || '';
   }
 
-  public getWeeksMessage(idx: number, mode: "full" | "abbr" = "abbr") {
-    return (this.lang.weeks as any)[mode][idx] || "";
+  public getWeeksMessage(idx: number, mode: 'full' | 'abbr' = 'abbr') {
+    return (this.lang.weeks as any)[mode][idx] || '';
   }
 
-  public getMonthsIdx(val: string, mode: "full" | "abbr" = "abbr"): number {
-    return mode == "full" ? this.lang.months.full.indexOf(val) : this.lang.months.abbr.indexOf(val);
+  public getMonthsIdx(val: string, mode: 'full' | 'abbr' = 'abbr'): number {
+    return mode == 'full' ? this.lang.months.full.indexOf(val) : this.lang.months.abbr.indexOf(val);
   }
 
-  public getWeeksIdx(val: string, mode: "full" | "abbr" = "abbr"): number {
-    return mode == "full" ? this.lang.weeks.full.indexOf(val) : this.lang.weeks.abbr.indexOf(val);
+  public getWeeksIdx(val: string, mode: 'full' | 'abbr' = 'abbr'): number {
+    return mode == 'full' ? this.lang.weeks.full.indexOf(val) : this.lang.weeks.abbr.indexOf(val);
   }
 }
 
 function message(msgFormat: string, msgParam: any): string {
   return msgFormat.replace(/\{{1,1}([A-Za-z0-9_.]*)\}{1,1}/g, (match, key) => {
-    return typeof msgParam[key] !== "undefined" ? msgParam[key] : match;
+    return typeof msgParam[key] !== 'undefined' ? msgParam[key] : match;
   });
 }
 

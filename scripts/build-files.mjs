@@ -23,8 +23,9 @@ export function buildFiles(task) {
           if (name.endsWith('.map')) {
             const target = path.join(dist, name);
             const map = JSON.parse(readFileSync(target, 'utf8'));
-            map.sources = map.sources.map(source => /^(?:[a-z]+:|\/)/i.test(source)
-              ? source : path.posix.normalize(path.posix.join('unmin', source)));
+            map.sources = map.sources.map((source) => /^(?:[a-z]+:|\/)/i.test(source)
+              ? source
+              : path.posix.normalize(path.posix.join('unmin', source)));
             writeFileSync(target, JSON.stringify(map));
           }
         }

@@ -64,21 +64,28 @@ export function createRangeExamples(options, recordEvent) {
   return examples.map(([id, outputId, label, extra]) => {
     let picker;
     let lastChange = '—'; // 마지막으로 받은 onChange 값
-    const describe = date => date ? Picker.format(date, extra.mode === 'datetime' ? 'YYYY.MM.DD HH:mm' : 'YYYY.MM.DD') : '—';
+    const describe = (date) => date ? Picker.format(date, extra.mode === 'datetime' ? 'YYYY.MM.DD HH:mm' : 'YYYY.MM.DD') : '—';
     const update = () => {
       const state = picker.getRangeState();
       document.getElementById(outputId).textContent = `시작: ${describe(state.startDate)}\n종료: ${describe(state.endDate)}\n기간: ${state.days}일 · 완료: ${state.complete} · 확정: ${state.committed}\nonChange: ${lastChange}`;
     };
-    const record = type => range => {
+    const record = (type) => (range) => {
       update();
       recordEvent(type, label, range ? `${describe(range.startDate)} ~ ${describe(range.endDate)} (${range.days}일)` : '이전 확정값으로 복원');
     };
     picker = Picker.create(`#${id}`, {
-      ...options, selectionMode: 'range', initialDate: start, numberOfMonths: 2, responsive: true,
-      format: extra.mode === 'datetime' ? 'YYYY.MM.DD HH:mm' : 'YYYY.MM.DD', ...extra,
-      onRangeStart: date => recordEvent('rangeStart', label, describe(date)),
-      onRangeChange: record('rangeChange'), onRangeComplete: record('rangeComplete'),
-      onRangeConfirm: record('rangeConfirm'), onRangeCancel: record('rangeCancel'),
+      ...options,
+      selectionMode: 'range',
+      initialDate: start,
+      numberOfMonths: 2,
+      responsive: true,
+      format: extra.mode === 'datetime' ? 'YYYY.MM.DD HH:mm' : 'YYYY.MM.DD',
+      ...extra,
+      onRangeStart: (date) => recordEvent('rangeStart', label, describe(date)),
+      onRangeChange: record('rangeChange'),
+      onRangeComplete: record('rangeComplete'),
+      onRangeConfirm: record('rangeConfirm'),
+      onRangeCancel: record('rangeCancel'),
       // onChange: 기간이 확정되어 이전 값과 달라졌을 때만 호출된다. (단일 선택과 같은 { value, startDate, endDate, days })
       onChange: ({ value, startDate, endDate, days }) => {
         lastChange = `value="${value}" · startDate=${describe(startDate)} · endDate=${describe(endDate)} · days=${days}`;
@@ -87,11 +94,28 @@ export function createRangeExamples(options, recordEvent) {
         recordEvent('change', label, lastChange);
       },
     }, {
-      clear: '초기화', cancel: '취소', ok: '확인', time: '시간', rangeStart: '시작', rangeEnd: '종료',
-      selectRangeStart: '시작일을 선택하세요', selectRangeEnd: '종료일을 선택하세요',
-      rangeMin: '최소 {days}일 이상 선택하세요.', rangeMax: '최대 {days}일까지 선택할 수 있습니다.', rangeDisabled: '선택할 수 없는 날짜가 포함되어 있습니다.', rangeTimeOrder: '종료 시간은 시작 시간보다 늦어야 합니다.',
-      rangeMaxPeriod: '최대 {period}까지 선택할 수 있습니다.', periodWeeks: '{n}주', periodMonths: '{n}개월', periodYears: '{n}년',
-      periodPlaceholder: '기간 선택', period1w: '일주일', period1m: '1개월', period3m: '3개월', period6m: '6개월', period1y: '1년',
+      clear: '초기화',
+      cancel: '취소',
+      ok: '확인',
+      time: '시간',
+      rangeStart: '시작',
+      rangeEnd: '종료',
+      selectRangeStart: '시작일을 선택하세요',
+      selectRangeEnd: '종료일을 선택하세요',
+      rangeMin: '최소 {days}일 이상 선택하세요.',
+      rangeMax: '최대 {days}일까지 선택할 수 있습니다.',
+      rangeDisabled: '선택할 수 없는 날짜가 포함되어 있습니다.',
+      rangeTimeOrder: '종료 시간은 시작 시간보다 늦어야 합니다.',
+      rangeMaxPeriod: '최대 {period}까지 선택할 수 있습니다.',
+      periodWeeks: '{n}주',
+      periodMonths: '{n}개월',
+      periodYears: '{n}년',
+      periodPlaceholder: '기간 선택',
+      period1w: '일주일',
+      period1m: '1개월',
+      period3m: '3개월',
+      period6m: '6개월',
+      period1y: '1년',
     });
     update();
     return picker;

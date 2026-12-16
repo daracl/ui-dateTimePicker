@@ -6,8 +6,8 @@
 
 - 이 지침은 모든 기여자와 AI 도구가 공유한다. 개인 사용자명, 드라이브, 홈 디렉터리, Node.js 설치 경로와 버전을 지침이나 스크립트에 고정하지 않는다.
 - 경로는 저장소 또는 스크립트 위치를 기준으로 계산한다. 공통 하네스는 선택 사항이며 형제 디렉터리에 체크아웃하는 기본 배치를 가정하되 별도 작업 경로(`UI_HARNESS_ROOT`)도 지원한다.
-- Node.js 는 `package.json` 의 `engines`(`^20.19.0 || >=22.12.0`)를 따른다. 패키지 관리자는 `package-lock.json` 이 있으므로 npm 이다. 특정 버전 관리자(nvm 등)를 필수로 가정하지 않는다.
-- 명령 실행 실패는 프로젝트 오류와 실행 환경 문제를 구분한다. Windows PowerShell 에서 `npm.ps1` 이 실행 정책에 막히면 `npm.cmd` 를 사용할 수 있다. 실제 실행 전에 실패했다면 테스트 실패로 보고하지 않는다.
+- Node.js 는 `package.json` 의 `engines`(`^20.19.0 || >=22.12.0`)를 따른다. 패키지 관리자는 pnpm 이다(`package.json` 의 `packageManager`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`). `npm install` / `yarn` 을 쓰지 않는다. 특정 버전 관리자(nvm 등)를 필수로 가정하지 않는다.
+- 명령 실행 실패는 프로젝트 오류와 실행 환경 문제를 구분한다. Windows PowerShell 에서 `pnpm.ps1` 이 실행 정책에 막히면 `pnpm.cmd` 를 사용할 수 있다. 실제 실행 전에 실패했다면 테스트 실패로 보고하지 않는다.
 - 개인 Codex/Claude 설정, 전역 PATH, 레지스트리, 실행 정책을 자동 변경하지 않는다.
 - 로컬 포트 · 도구 설치 상태 · 브랜치 · 미커밋 상태는 환경별 관측값이다. 소스에 선언된 설정과 구분한다.
 
@@ -29,11 +29,11 @@
 | Daracl | `@daracl/core ^0.0.13`(peerDependencies + devDependencies, ESM/CJS 번들에서 **external**), `@daracl/ui-style ^0.0.8`(dependencies, SCSS 원본이 `style/` 에서 `@use`) |
 | 테스트 | Node 내장 test runner(`node --test`), `playwright`(브라우저 테스트, `@playwright/test` 의 하위 의존), `tsc` 타입 계약 검사 |
 | 문서 | TypeDoc `^0.28.13` (`tsconfig.doc.json`) |
-| 포맷 · 린트 | Prettier `^2.8.8`(설정은 `.prettierrc`), ESLint `^8.40.0`, `@typescript-eslint/*` `^5.59.5`, `eslint-config-prettier` `^8.8.0` (ui-grid 와 같은 선언 범위) |
+| 포맷 · 린트 | ESLint `10.6.0` + Stylelint `18.2.0`, 공통 규칙 `@daracl/lint-config` `0.0.7`. 포맷도 ESLint(@stylistic)가 맡는다. Prettier 는 쓰지 않는다 |
 
 - `tsconfig.json`: `strict: true`, `strictPropertyInitialization: false`, target `ES2017`, `emitDeclarationOnly`, `declarationDir: ./dist`, 별칭 `@/*` → `src/*`, `@t/*` → `src/types/*`.
 - 번들 브라우저 대상: chrome87 · edge88 · firefox78 · safari14 (`vite.common.mjs`).
-- ESLint 는 ui-grid 와 같은 규칙 세트(`.eslintrc.json`: `eslint:recommended` + `@typescript-eslint/recommended` + `prettier`)를 `src/**/*.ts` 에 적용한다. 규칙은 ui-grid 와 같지만 `quotes` 만 `warn` 이다 (아래 "코딩 규칙" 참조). 배포 CI 는 `.github/workflows/publish-npm.yml` 이다.
+- ESLint(`eslint.config.mjs`)는 `@daracl/lint-config` 규칙을 `src`, `tests`, `scripts`, `uitest`, `example`, `public`, 루트 설정 파일에 적용하고, Stylelint(`stylelint.config.mjs`)는 `style/**/*.scss` 에 적용한다 (아래 "코딩 규칙" 참조). 배포 CI 는 `.github/workflows/publish-npm.yml` 이다.
 
 ## 3. Project Structure
 
@@ -61,7 +61,7 @@ public/                      배포물에 복사되는 데모 (index.html, demo.
 docs/ / dist/                생성 문서 · 배포 산출물 (직접 수정 금지)
 ```
 
-루트: `package.json`, `vite.common.mjs` · `vite.config.mjs` · `vite.config.umd.mjs`, `tsconfig.json` · `tsconfig.doc.json`, `.prettierrc`, `.editorconfig`, `.gitattributes`(LF), `BUILDING.md`, `SOURCE-REVIEW.md`, `runBuild*.bat`.
+루트: `package.json`, `vite.common.mjs` · `vite.config.mjs` · `vite.config.umd.mjs`, `tsconfig.json` · `tsconfig.doc.json`, `eslint.config.mjs` · `stylelint.config.mjs`, `pnpm-workspace.yaml` · `pnpm-lock.yaml`, `.editorconfig`, `.gitattributes`(LF), `BUILDING.md`, `SOURCE-REVIEW.md`, `runBuild*.bat`.
 
 ## 4. Architecture & Module Responsibilities
 
@@ -76,9 +76,9 @@ docs/ / dist/                생성 문서 · 배포 산출물 (직접 수정 �
 
 ## 5. Coding Conventions
 
-- Prettier(`.prettierrc`): printWidth 512, tab 4, 작은따옴표, 세미콜론 없음, trailingComma all. **실제 소스는 파일마다 다르다** — `DateTimePicker.ts` · `format/` 은 큰따옴표 + 세미콜론 + 2칸, `DaraDate.ts` 는 4칸이다. 새 코드는 수정하는 파일의 주변 스타일에 맞추고, 파일 전체를 재포맷하지 않는다. (`package.json` 의 `prettier` 키는 `.prettierrc` 와 값이 다르다. 어느 쪽을 고칠지는 사용자에게 먼저 확인한다.)
-- ESLint(`.eslintrc.json`): ui-grid 와 같은 규칙에 `no-console: warn`, `semi: always`(error), `quotes: single`. **`quotes` 는 `warn` 으로 낮춰 두었다.** 이 저장소의 소스(`DateTimePicker.ts`, `format/`, `parser.ts` 등)가 큰따옴표를 쓰고 있어 309건이 걸리기 때문이다. 일괄 변환은 `npx eslint src --ext .ts --fix` 로 가능하지만 파일 대부분이 바뀌므로 사용자 확인 후에만 한다. 변환을 마치면 `quotes` 를 `error` 로 올려 ui-grid 와 완전히 같게 맞춘다.
-- 새 코드는 린트 경고를 늘리지 않는다. 기존 경고(`no-non-null-assertion`, `no-explicit-any`, `no-unused-vars`)는 ui-grid 와 같은 `warn` 이며 요청 없이 일괄 정리하지 않는다.
+- 포맷은 ESLint(@stylistic)가 맡는다(`eslint.config.mjs` 의 `format`): **2칸 · 작은따옴표 · 세미콜론 · 여러 줄 끝 쉼표 · 화살표 함수 인자 괄호**. 작은따옴표가 들어 있는 문자열만 큰따옴표로 쓴다. 고친 뒤 `pnpm lint:fix` 로 맞춘다. Prettier 는 쓰지 않는다(`.prettierrc` 는 남아 있지만 사용하지 않는다).
+- 공통 규칙은 `@daracl/lint-config` 를 따르고, 이 프로젝트에서 바꾼 것은 `eslint.config.mjs` 에 이유와 함께 적는다: 한 줄 블록(`max-statements-per-line`) 허용, 브라우저 테스트(`tests/*.mjs`)의 `no-undef` 끔. Stylelint 는 배포 CSS 가 달라지는 규칙(6자리 색상값, longhand, `:before` 표기)을 꺼 두었다(`stylelint.config.mjs`).
+- 새 코드는 린트 경고를 늘리지 않는다. `src` 의 기존 `==` / `!=`(`eqeqeq`)와 안 쓰는 변수는 동작이 바뀔 수 있어 `warn` 으로 낮춰 두었다(40건). 요청 없이 일괄 정리하지 않고, 고친 뒤에는 `eslint.config.mjs` 의 해당 블록을 지운다.
 - 줄바꿈은 LF(`.gitattributes`, `.editorconfig`). `*.bat` 만 CRLF.
 - 가져오기: `@/`(src), `@t/`(src/types) 별칭과 상대 경로가 혼용된다. 주변 코드를 따른다. 별칭을 바꾸면 `tsconfig.json` 과 `vite.common.mjs` 를 함께 고친다.
 - `format` · `parser` 는 default export, `DateTimePicker` 등은 named export 다. 공개 export 형태를 바꾸지 않는다.
@@ -119,22 +119,22 @@ docs/ / dist/                생성 문서 · 배포 산출물 (직접 수정 �
 
 | 명령 | 용도 |
 | --- | --- |
-| `npm run dev` | Vite 개발 서버 (`127.0.0.1:4174`, `/uitest/index.html` 자동 열기) |
-| `npm run build` | `scripts/build.mjs`: `dist` 초기화 → 선언 파일 + production/development 번들 병렬 → unmin 병합 · 정리 → 데모 HTML 복사 |
-| `npm run build:escjs` / `build:umd` | ESM·CJS / UMD 번들만 (production + development) |
-| `npm run build:tsc` | 타입 선언 생성 (`dist/`) |
-| `npm run lint` | ESLint (`src/**/*.ts`). 오류가 있으면 종료 코드 1, 경고는 통과 |
-| `npm run typecheck` | `tsc --noEmit` 소스 타입 검사 (산출물 없음) |
-| `npm run test:types` | `tests/types.ts` 타입 계약 검사 (`tsc --noEmit`, 산출물 없음) |
-| `npm run test:package` | `dist` 산출물 · exports · UMD 등록 · 배너 · 소스맵 검증. **먼저 build 가 필요** |
+| `pnpm run dev` | Vite 개발 서버 (`127.0.0.1:4174`, `/uitest/index.html` 자동 열기) |
+| `pnpm run build` | `scripts/build.mjs`: `dist` 초기화 → 선언 파일 + production/development 번들 병렬 → unmin 병합 · 정리 → 데모 HTML 복사 |
+| `pnpm run build:escjs` / `build:umd` | ESM·CJS / UMD 번들만 (production + development) |
+| `pnpm run build:tsc` | 타입 선언 생성 (`dist/`) |
+| `pnpm lint` | ESLint(`lint:code`) + Stylelint(`lint:styles`). 오류가 있으면 종료 코드 1, 경고는 통과. 자동 수정은 `pnpm lint:fix` |
+| `pnpm run typecheck` | `tsc --noEmit` 소스 타입 검사 (산출물 없음) |
+| `pnpm run test:types` | `tests/types.ts` 타입 계약 검사 (`tsc --noEmit`, 산출물 없음) |
+| `pnpm run test:package` | `dist` 산출물 · exports · UMD 등록 · 배너 · 소스맵 검증. **먼저 build 가 필요** |
 | `node --test tests/*.test.mjs` | 단위 · 브라우저 테스트. `dist/` 를 import 하므로 **먼저 build 가 필요**하고 `browser.test.mjs` 는 Playwright 크로미움이 필요하다 |
-| `npm test` | `npm run build` → `node --test` → `test:types` → `test:package` 전체 |
-| `npm run docs:gen` | TypeDoc 으로 `docs/` 생성 |
-| `npm run audit:security` | 런타임 의존성 `npm audit` |
+| `pnpm test` | `pnpm run build` → `node --test` → `test:types` → `test:package` 전체 |
+| `pnpm run docs:gen` | TypeDoc 으로 `docs/` 생성 |
+| `pnpm run audit:security` | 런타임 의존성 `pnpm audit --prod` |
 
-- `npm test` 와 `npm run build` 는 `dist/` 를 지우고 다시 만든다. 원본 `dist` 를 보존해야 하면 하네스의 임시 사본 빌드(`../ui-common-harness/scripts/temp-build.mjs`)를 사용한다.
-- `npm run pwtest` 는 `playwright test` 이지만 `playwright.config` 와 `*.spec.*` 가 없다. 준비된 E2E 로 간주하지 않는다. 브라우저 테스트는 `node --test` 로 실행되는 `tests/browser.test.mjs` 다.
-- 의존성 설치(`npm install`, `npm ci`)는 사용자 확인 후에 한다.
+- `pnpm test` 와 `pnpm run build` 는 `dist/` 를 지우고 다시 만든다. 원본 `dist` 를 보존해야 하면 하네스의 임시 사본 빌드(`../ui-common-harness/scripts/temp-build.mjs`)를 사용한다.
+- `pnpm run pwtest` 는 `playwright test` 이지만 `playwright.config` 와 `*.spec.*` 가 없다. 준비된 E2E 로 간주하지 않는다. 브라우저 테스트는 `node --test` 로 실행되는 `tests/browser.test.mjs` 다.
+- 의존성 설치(`pnpm install`)는 사용자 확인 후에 한다. CI 는 `pnpm install --frozen-lockfile` 이므로 의존성을 바꾸면 `pnpm-lock.yaml` 도 같이 갱신한다.
 
 ## 9. Error Handling & Logging
 
@@ -150,7 +150,7 @@ docs/ / dist/                생성 문서 · 배포 산출물 (직접 수정 �
 3. 불필요한 리팩터링 · 구조 변경 · 전체 포맷팅을 하지 않는다. 요청하지 않은 파일은 수정하지 않는다.
 4. 공용 모듈(`@daracl/core`, `util/`)을 먼저 찾아 재사용한다. 새 라이브러리는 꼭 필요할 때만, 이유를 설명하고 사용자 확인 후 추가한다.
 5. 공개 export, 옵션 키, 메서드 시그니처, CSS 클래스 · 변수, 전역 등록 이름(`Daracl.dateTimePicker`), export 경로를 임의로 바꾸지 않는다. 바꿔야 하면 먼저 알린다.
-6. 수정 후 가능한 범위에서 `npm run test:types`, 빌드, 테스트를 실행한다. UI 동작은 `uitest/` 에서의 수동 확인과 자동 검증을 구분해 보고한다.
+6. 수정 후 가능한 범위에서 `pnpm run test:types`, 빌드, 테스트를 실행한다. UI 동작은 `uitest/` 에서의 수동 확인과 자동 검증을 구분해 보고한다.
 7. 완료 후 변경 파일, 변경 내용, 검증 결과와 실행하지 못한 검증 및 이유를 설명한다.
 8. 요구사항이나 공개 계약이 불명확하면 임의로 결정하지 않고 사용자에게 확인한다.
 

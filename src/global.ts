@@ -1,4 +1,4 @@
-import { DateTimePicker } from "./DateTimePicker";
+import { DateTimePicker } from './DateTimePicker';
 
 // 2) 브라우저 전역에 등록 (데모 실행용)
 declare global {
@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-if (typeof window !== "undefined") {
+if (typeof window !== 'undefined') {
   window.Daracl = window.Daracl || {};
   window.Daracl.dateTimePicker = DateTimePicker;
 }

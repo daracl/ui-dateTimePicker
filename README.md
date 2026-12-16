@@ -36,14 +36,15 @@ or download [zip](https://github.com/daracl/ui-dateTimePicker/releases)
 # start
 
 ```bash
-npm start
+pnpm install
+pnpm run dev
 ```
 
 # build
 
 ```bash
-npm run build
-
+pnpm run build
+pnpm lint        # ESLint + Stylelint (@daracl/lint-config). 자동 수정은 pnpm lint:fix
 ```
 
 # datetimepicker 사용방법

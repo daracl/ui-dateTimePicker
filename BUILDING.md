@@ -1,12 +1,13 @@
 # 빌드 및 의존성 관리
 
-Node.js `20.19+` 또는 `22.12+`가 필요합니다. 새 환경에서는 `npm ci`로
-lockfile의 검증된 의존성을 설치합니다. `package-lock.json`을 함께 커밋해야 합니다.
+Node.js `20.19+` 또는 `22.12+`가 필요합니다. 패키지 매니저는 pnpm 입니다(`package.json`의 `packageManager`).
+새 환경에서는 `pnpm install --frozen-lockfile`로 lockfile의 검증된 의존성을 설치합니다.
+`pnpm-lock.yaml`을 함께 커밋해야 합니다.
 
 ```sh
-npm run build
-npm run test:package
-npm run audit:security:all
+pnpm run build
+pnpm run test:package
+pnpm run audit:security:all
 ```
 
 전체 빌드는 타입 선언 생성과 production/development 번들을 병렬 실행합니다.
@@ -14,14 +15,14 @@ npm run audit:security:all
 최종 `dist`에는 기존과 동일하게 minified/unminified ES, CJS, UMD, CSS,
 소스맵, 타입 선언과 데모 HTML이 생성됩니다. 전체 빌드는 `dist`를 초기화합니다.
 
-개별 빌드는 `npm run build:escjs`, `npm run build:umd`를 사용합니다.
-기존처럼 순서대로 실행한 뒤 `npm run mergenclean`으로 합칠 수 있습니다.
+개별 빌드는 `pnpm run build:escjs`, `pnpm run build:umd`를 사용합니다.
+기존처럼 순서대로 실행한 뒤 `pnpm run mergenclean`으로 합칠 수 있습니다.
 
 번들 분석은 기본 빌드에서 제외했습니다. 필요할 때 PowerShell에서 실행합니다.
 
 ```powershell
 $env:ANALYZE = 'true'
-npm run build
+pnpm run build
 Remove-Item Env:ANALYZE
 ```
 

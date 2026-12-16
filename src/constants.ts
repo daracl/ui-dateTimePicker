@@ -1,23 +1,23 @@
-export const EXPRESSIONS_FORMAT = ["YY", "YYYY", "MMMM", "MMM", "MM", "M", "dddd", "ddd", "dd", "d", "DD", "D", "HH", "H", "hh", "h", "mm", "m", "ss", "s", "SSS", "SS", "S", "a", "A"];
+export const EXPRESSIONS_FORMAT = ['YY', 'YYYY', 'MMMM', 'MMM', 'MM', 'M', 'dddd', 'ddd', 'dd', 'd', 'DD', 'D', 'HH', 'H', 'hh', 'h', 'mm', 'm', 'ss', 's', 'SSS', 'SS', 'S', 'a', 'A'];
 
 export let MAX_CHAR_LENGTH = 0;
 
 export const DEFAULT_FORMAT = {
-  year: "YYYY",
-  month: "YYYY-MM",
-  date: "YYYY-MM-DD",
-  time: "HH:mm",
-  datetime: "YYYY-MM-DD HH:mm",
+  year: 'YYYY',
+  month: 'YYYY-MM',
+  date: 'YYYY-MM-DD',
+  time: 'HH:mm',
+  datetime: 'YYYY-MM-DD HH:mm',
 };
 
-export const DAY_STYLE_CLASS = ["ddtp-sun", "ddtp-mon", "ddtp-tue", "ddtp-wed", "ddtp-thu", "ddtp-fri", "ddtp-sat"];
+export const DAY_STYLE_CLASS = ['ddtp-sun', 'ddtp-mon', 'ddtp-tue', 'ddtp-wed', 'ddtp-thu', 'ddtp-fri', 'ddtp-sat'];
 
 export enum DateViewMode {
-  year = "year",
-  month = "month",
-  date = "date",
-  datetime = "datetime",
-  time = "time",
+  year = 'year',
+  month = 'month',
+  date = 'date',
+  datetime = 'datetime',
+  time = 'time',
 }
 
 EXPRESSIONS_FORMAT.forEach((item) => {
